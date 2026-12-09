@@ -1,612 +1,223 @@
-:root {
-  --bg-page: #0b0b0c;
-  --bg-surface: #121215;
-  --bg-elevated: #19191e;
-  --bg-input: #0e0e11;
-  --text-main: #f5f5f7;
-  --text-muted: #9ca3af;
-  --border-subtle: #25252d;
-  --border-strong: #3a3a46;
-  --accent: #ffffff;
-  --accent-text: #0b0b0c;
-  --accent-soft: rgba(255, 255, 255, 0.08);
-  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.65);
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-pill: 999px;
-}
-
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background:
-    radial-gradient(circle at top center, rgba(255, 255, 255, 0.05), transparent 42%),
-    var(--bg-page);
-  color: var(--text-main);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  line-height: 1.55;
-  min-height: 100vh;
-}
-
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-  color: inherit;
-}
-
-button {
-  cursor: pointer;
-  border: none;
-  background: none;
-}
-
-.app-shell {
-  max-width: 760px;
-  margin: 0 auto;
-  min-height: 100vh;
-  padding: 14px 14px 96px;
-}
-
-/* Topbar */
-.topbar {
-  position: sticky;
-  top: 10px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  margin-bottom: 14px;
-  background: rgba(18, 18, 21, 0.88);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.brand-badge {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #ffffff, #d4d4d8);
-  color: var(--accent-text);
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-  font-size: 17px;
-  flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14);
-}
-
-.brand-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.brand-sub {
-  margin: 1px 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.top-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.count-badge {
-  padding: 6px 11px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-main);
-  white-space: nowrap;
-}
-
-/* Buttons */
-.btn-dark,
-.btn-soft,
-.mini-btn,
-.close-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-}
-
-.btn-dark:active,
-.btn-soft:active,
-.mini-btn:active,
-.close-btn:active {
-  transform: scale(0.97);
-}
-
-.btn-dark {
-  padding: 9px 14px;
-  background: var(--accent);
-  color: var(--accent-text);
-  box-shadow: 0 4px 16px rgba(255, 255, 255, 0.12);
-}
-
-.btn-dark:hover {
-  opacity: 0.92;
-}
-
-.btn-soft {
-  padding: 8px 13px;
-  background: var(--bg-elevated);
-  color: var(--text-main);
-  border: 1px solid var(--border-strong);
-}
-
-.btn-soft:hover {
-  background: #23232b;
-}
-
-.mini-btn,
-.close-btn {
-  padding: 6px 10px;
-  font-size: 12px;
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
-}
-
-.mini-btn:hover,
-.close-btn:hover {
-  color: var(--text-main);
-  border-color: var(--border-strong);
-}
-
-/* Admin Panel */
-.admin-panel {
-  background: linear-gradient(180deg, #17171d 0%, #121215 100%);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  padding: 16px;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow-md);
-}
-
-.admin-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.admin-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.admin-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* Inputs & Labels */
-.input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.input-group > span {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-input[type="text"],
-input[type="password"],
-input[type="search"],
-select,
-textarea,
-.search-box,
-.composer-textarea {
-  width: 100%;
-  background: var(--bg-input);
-  color: var(--text-main);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  font-size: 14px;
-  outline: none;
-}
-
-input:focus,
-select:focus,
-textarea:focus,
-.search-box:focus,
-.composer-textarea:focus {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
-}
-
-textarea,
-.composer-textarea {
-  resize: vertical;
-  min-height: 82px;
-}
-
-/* Hero & Composer */
-.hero-box {
-  position: relative;
-  text-align: center;
-  background: linear-gradient(180deg, rgba(25, 25, 31, 0.96) 0%, rgba(18, 18, 21, 0.98) 100%);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  padding: 20px 16px;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow-sm);
-}
-
-.hero-box::before {
-  content: "PROTA DARK STUDIO";
-  display: inline-block;
-  padding: 4px 11px;
-  margin-bottom: 10px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-strong);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-}
-
-.hero-title {
-  margin: 0 0 6px;
-  font-size: 24px;
-  font-weight: 900;
-  letter-spacing: -0.025em;
-}
-
-.hero-desc {
-  margin: 0 auto 14px;
-  max-width: 490px;
-  font-size: 13.5px;
-  color: var(--text-muted);
-}
-
-.mode-pills {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.mode-pill {
-  padding: 7px 15px;
-  border-radius: var(--radius-pill);
-  font-size: 12.5px;
-  font-weight: 700;
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
-}
-
-.mode-pill.active {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent);
-}
-
-.composer-card {
-  text-align: left;
-  background: rgba(14, 14, 17, 0.85);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 12px;
-}
-
-.composer-presets {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 8px;
-  margin-top: 10px;
-  align-items: center;
-}
-
-/* Filter & Category */
-.filter-section {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 14px;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow-sm);
-}
-
-.search-box {
-  margin-bottom: 12px;
-}
-
-.category-scroll {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-
-.category-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.cat-chip {
-  flex-shrink: 0;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  font-size: 12.5px;
-  font-weight: 700;
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
-}
-
-.cat-chip.active {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent);
-}
-
-/* Category Summary */
-.summary-card {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 12px;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow-sm);
-}
-
-.summary-card > div,
-.summary-card > a,
-.summary-card > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* Prompt Grid & Cards */
-.prompt-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.prompt-grid > article,
-.prompt-grid > div {
-  background: linear-gradient(180deg, #17171d 0%, #121215 100%);
-  border: 1px solid var(--border-strong);
-  border-left: 3px solid #ffffff;
-  border-radius: var(--radius-md);
-  padding: 14px 15px;
-  box-shadow: var(--shadow-sm);
-}
-
-.prompt-grid h3,
-.prompt-grid h4 {
-  margin: 4px 0 6px;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.prompt-grid p {
-  margin: 0 0 10px;
-  font-size: 13.5px;
-  color: #e4e4e7;
-  white-space: pre-wrap;
-}
-
-.prompt-grid button {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--bg-elevated);
-  color: var(--text-main);
-  border: 1px solid var(--border-strong);
-  margin-right: 6px;
-}
-
-.prompt-grid button:first-of-type {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent);
-}
-
-/* Bottom Navigation Bar */
-.bottom-nav {
-  position: fixed;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  z-index: 30;
-  width: calc(100% - 28px);
-  max-width: 732px;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  padding: 6px;
-  background: rgba(18, 18, 21, 0.92);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-}
-
-.nav-item {
-  padding: 9px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.nav-item.active,
-.nav-item:hover {
-  background: var(--accent);
-  color: var(--accent-text);
-}
-
-/* Modals */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(5px);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-
-.modal-backdrop.open {
-  display: flex;
-}
-
-.modal-sheet {
-  width: 100%;
-  max-width: 500px;
-  max-height: 88vh;
-  overflow-y: auto;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  padding: 18px;
-  box-shadow: var(--shadow-md);
-}
-
-.modal-compact {
-  max-width: 380px;
-}
-
-.sheet-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.sheet-header h3 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.sheet-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.sheet-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-/* Toast */
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 76px;
-  transform: translateX(-50%) translateY(20px);
-  z-index: 60;
-  background: var(--accent);
-  color: var(--accent-text);
-  padding: 10px 18px;
-  border-radius: var(--radius-pill);
-  font-size: 13px;
-  font-weight: 800;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  box-shadow: var(--shadow-md);
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-@media (max-width: 560px) {
-  .composer-presets,
-  .summary-card,
-  .two-col {
-    grid-template-columns: 1fr;
-  }
-
-  .hero-title {
-    font-size: 21px;
-  }
-
-  .brand-title {
-    font-size: 15px;
-  }
-}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Studio — Dark Studio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">P</span>
+        <div>
+          <h1 class="brand-title">Prompt Studio</h1>
+          <p id="role-status" class="brand-sub">Mode User · Kopas &amp; Racik</p>
+        </div>
+      </div>
+      <div class="top-right">
+        <span id="prompt-count" class="count-badge">0 Prompt</span>
+        <button id="btn-admin-toggle" type="button" class="btn-soft">Admin</button>
+      </div>
+    </header>
+
+    <!-- Panel Pengaturan Admin (Hanya muncul saat Mode Admin aktif) -->
+    <section id="admin-panel" class="admin-panel" hidden>
+      <div class="admin-head">
+        <strong>Pengaturan Admin</strong>
+        <button id="btn-logout-admin" type="button" class="mini-btn">Keluar Admin</button>
+      </div>
+      <div class="admin-grid">
+        <label class="input-group">
+          <span>Gemini API Key (Tersimpan lokal di perangkat Admin)</span>
+          <input
+            id="admin-api-key"
+            type="password"
+            placeholder="Tempel API Key Gemini di sini..."
+            autocomplete="off"
+          />
+        </label>
+        <div class="admin-actions">
+          <button id="btn-save-key" type="button" class="btn-dark">Simpan Key</button>
+          <button id="btn-open-add" type="button" class="btn-soft">+ Tambah Prompt</button>
+          <button id="btn-backup" type="button" class="btn-soft">Backup</button>
+          <button id="btn-restore" type="button" class="btn-soft">Restore</button>
+          <input id="restore-file" type="file" accept="application/json" hidden />
+        </div>
+      </div>
+    </section>
+
+    <!-- Hero & Kotak Racik Cepat untuk User -->
+    <section class="hero-box">
+      <h2 class="hero-title">AI Prompt Library</h2>
+      <p class="hero-desc">Racik ide dengan preset angle &amp; cahaya, lalu salin prompt siap pakai.</p>
+
+      <div class="mode-pills" role="tablist" aria-label="Mode cepat">
+        <button type="button" class="mode-pill active" data-mode="Semua">Semua</button>
+        <button type="button" class="mode-pill" data-mode="Image">Image</button>
+        <button type="button" class="mode-pill" data-mode="Video">Video</button>
+      </div>
+
+      <div class="composer-card">
+        <textarea
+          id="quick-composer-input"
+          class="composer-textarea"
+          rows="3"
+          placeholder="Ketik ide dasar atau pilih prompt di bawah, lalu racik angle &amp; cahaya untuk disalin..."
+        ></textarea>
+
+        <div class="composer-presets">
+          <select id="quick-angle" aria-label="Preset Angle">
+            <option value="">Angle kamera</option>
+            <option value="eye-level medium shot, clean framing">Eye-level Medium</option>
+            <option value="close-up portrait, sharp focus on eyes and skin texture">Close-up Portrait</option>
+            <option value="full body lookbook shot, balanced framing">Full Body Lookbook</option>
+          </select>
+
+          <select id="quick-lighting" aria-label="Preset Cahaya">
+            <option value="">Cahaya</option>
+            <option value="soft diffused studio lighting, natural shadows">Soft Studio</option>
+            <option value="natural window light, authentic skin pores, non-plastic finish">Natural Window</option>
+            <option value="warm late afternoon sunlight, gentle rim light">Warm Afternoon</option>
+          </select>
+
+          <button id="btn-quick-copy" type="button" class="btn-dark">
+            Salin Racikan
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pencarian & Kategori -->
+    <section class="filter-section">
+      <input
+        id="search-input"
+        class="search-box"
+        type="search"
+        placeholder="Cari judul atau isi prompt..."
+        autocomplete="off"
+      />
+      <div id="category-tabs" class="category-scroll">
+        <button type="button" class="cat-chip active" data-category="Semua">Semua</button>
+        <button type="button" class="cat-chip" data-category="Karakter">Karakter</button>
+        <button type="button" class="cat-chip" data-category="Fashion & Produk">Fashion &amp; Produk</button>
+        <button type="button" class="cat-chip" data-category="Pose & Angle">Pose &amp; Angle</button>
+        <button type="button" class="cat-chip" data-category="Video">Video</button>
+        <button type="button" class="cat-chip" data-category="Latar & Cahaya">Latar &amp; Cahaya</button>
+      </div>
+    </section>
+
+    <!-- Ringkasan Jumlah per Kategori -->
+    <section id="category-summary" class="summary-card"></section>
+
+    <!-- Grid Kartu Prompt -->
+    <main id="prompt-grid" class="prompt-grid"></main>
+  </div>
+
+  <!-- Bottom Bar Navigasi HP -->
+  <nav class="bottom-nav" aria-label="Navigasi bawah">
+    <button type="button" id="nav-home" class="nav-item active">Home</button>
+    <button type="button" id="nav-search" class="nav-item">Cari</button>
+    <button type="button" id="nav-copy-top" class="nav-item">Salin Atas</button>
+    <button type="button" id="nav-admin" class="nav-item">Admin</button>
+  </nav>
+
+  <!-- Modal Login PIN Admin -->
+  <div id="pin-modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-sheet modal-compact">
+      <div class="sheet-header">
+        <h3>Masuk Mode Admin</h3>
+        <button type="button" id="btn-close-pin" class="close-btn" aria-label="Tutup">✕</button>
+      </div>
+      <form id="pin-form" class="sheet-form">
+        <label class="input-group">
+          <span>Masukkan PIN Admin</span>
+          <input id="pin-input" type="password" required placeholder="••••" autocomplete="off" />
+        </label>
+        <div class="sheet-footer">
+          <button type="button" id="btn-cancel-pin" class="btn-soft">Batal</button>
+          <button type="submit" class="btn-dark">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Prompt (Khusus Admin) -->
+  <div id="prompt-modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="sheet-header">
+        <h3 id="modal-title">Tambah Prompt</h3>
+        <button type="button" id="btn-close-modal" class="close-btn" aria-label="Tutup">✕</button>
+      </div>
+
+      <form id="prompt-form" class="sheet-form">
+        <input type="hidden" id="edit-id" />
+
+        <label class="input-group">
+          <span>Judul Prompt</span>
+          <input id="prompt-title" type="text" required placeholder="Contoh: Studio Fashion Model 9:16" />
+        </label>
+
+        <label class="input-group">
+          <span>Kategori</span>
+          <select id="prompt-category">
+            <option value="Karakter">Karakter</option>
+            <option value="Fashion & Produk">Fashion &amp; Produk</option>
+            <option value="Pose & Angle">Pose &amp; Angle</option>
+            <option value="Video">Video</option>
+            <option value="Latar & Cahaya">Latar &amp; Cahaya</option>
+          </select>
+        </label>
+
+        <div class="two-col">
+          <label class="input-group">
+            <span>Preset Angle</span>
+            <select id="modal-angle">
+              <option value="">-- Pilih Angle --</option>
+              <option value="eye-level medium shot, clean framing">Eye-level Medium</option>
+              <option value="close-up portrait, sharp focus on eyes and skin texture">Close-up Portrait</option>
+              <option value="full body lookbook shot, balanced framing">Full Body Lookbook</option>
+            </select>
+          </label>
+
+          <label class="input-group">
+            <span>Preset Cahaya</span>
+            <select id="modal-lighting">
+              <option value="">-- Pilih Cahaya --</option>
+              <option value="soft diffused studio lighting, natural shadows">Soft Studio</option>
+              <option value="natural window light, authentic skin pores, non-plastic finish">Natural Window</option>
+              <option value="warm late afternoon sunlight, gentle rim light">Warm Afternoon</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="input-group">
+          <span>Isi Prompt</span>
+          <textarea id="prompt-body" rows="5" required placeholder="Tulis isi prompt lengkap..."></textarea>
+        </label>
+
+        <div class="sheet-footer">
+          <button type="button" id="btn-polish-ai" class="btn-soft">Poles dengan AI</button>
+          <button type="button" id="btn-cancel-modal" class="btn-soft">Batal</button>
+          <button type="submit" class="btn-dark">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
