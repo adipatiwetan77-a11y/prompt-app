@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt App</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0b1120">
+  <style>
+    .ai-box {
+      margin-bottom: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(14, 165, 233, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .ai-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .ai-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: #38bdf8;
+    }
+    .ai-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .ai-status {
+      font-size: 12px;
+      margin-top: 6px;
+      min-height: 16px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>⚡ Prompt App</h1>
+      <p class="subtitle">Koleksi prompt siap salin</p>
+    </div>
+    <span id="totalBadge" class="badge">0</span>
+  </header>
+
+  <section class="toolbar">
+    <button id="btnToggleForm" class="btn btn-primary">+ Tambah Prompt</button>
+    <button id="btnExport" class="btn btn-ghost">Backup</button>
+    <button id="btnImportTrigger" class="btn btn-ghost">Restore</button>
+    <input type="file" id="importFile" accept=".json" hidden>
+<button type="button" id="btnHome" class="btn btn-ghost">Home</button>
+</section>
+
+  <section id="formBox" class="form-box hidden">
+    <h2 id="formTitle">Tambah Prompt Baru</h2>
+    <input type="hidden" id="promptId">
+
+    <!-- BLOK ASISTEN CATAT LOKAL (TANPA GAGAL FETCH) -->
+    <div class="ai-box">
+      <div class="ai-header">
+        <span class="ai-badge">✨ Asisten Catat Cepat</span>
+      </div>
+
+      <label for="aiRoughNote">Catatan Kasar / Ide</label>
+      <textarea id="aiRoughNote" rows="2" placeholder="Contoh: ambil angel foto kamera dari depan samping, model natural, 9:16"></textarea>
+
+      <div class="ai-actions">
+        <button type="button" id="btnCopyForAi" class="btn btn-ghost" style="padding: 7px 12px; font-size: 12px;">
+          Salin Format AI
+        </button>
+        <button type="button" id="btnSmartFill" class="btn btn-primary" style="padding: 7px 14px; font-size: 13px;">
+          ✨ Rapikan & Isi Form
+        </button>
+      </div>
+      <div id="aiStatus" class="ai-status"></div>
+    </div>
+
+    <label for="titleInput">Judul</label>
+    <input type="text" id="titleInput" placeholder="Contoh: Studio Fashion 9:16">
+
+    <label for="categoryInput">Kategori</label>
+
+    <select id="categoryInput">
+      <option value="Karakter">Karakter</option>
+      <option value="Fashion & Produk">Fashion & Produk</option>
+      <option value="Pose & Angle">Pose & Angle</option>
+      <option value="Video">Video</option>
+      <option value="Latar & Cahaya">Latar & Cahaya</option>
+    </select>
+<label for="anglePresetSelect">Preset Angle Kamera (Opsional)</label>
+<select id="anglePresetSelect">
+  <option value="">-- Pilih angle cepat (16 pilihan) --</option>
+  <option value="EL">[EL] Eye Level — Sejajar mata (natural & akrab)</option>
+  <option value="HA">[HA] High Angle — Dari atas (kesan mungil/santai)</option>
+  <option value="LA">[LA] Low Angle — Dari bawah (kesan tinggi/tegas)</option>
+  <option value="BE">[BE] Bird's Eye — Tegak lurus dari atas (top-down)</option>
+  <option value="OH">[OH] Overhead Shot — Dari atas agak longgar</option>
+  <option value="WE">[WE] Worm's Eye — Dekat tanah ke atas (dramatis)</option>
+  <option value="GL">[GL] Ground Level — Sejajar lantai/tanah</option>
+  <option value="FV">[FV] Front View — Tepat dari depan (simetris)</option>
+  <option value="TQ">[TQ] Three-Quarter — Serong tiga perempat (luwes)</option>
+  <option value="SP">[SP] Side Profile — Samping penuh (siluet/profil)</option>
+  <option value="BV">[BV] Back View — Dari belakang (pakaian/arah)</option>
+  <option value="OTS">[OTS] Over-the-Shoulder — Melewati bahu</option>
+  <option value="DA">[DA] Dutch Angle — Miring (dinamis/edgy)</option>
+  <option value="POV">[POV] POV — Sudut pandang orang pertama</option>
+  <option value="HL">[HL] Hip Level — Setinggi pinggul (gerak tubuh)</option>
+  <option value="KL">[KL] Knee Level — Setinggi lutut (kaki/baju bawah)</option>
+</select>
+<small id="anglePresetInfo" style="display:block; margin-top:6px; margin-bottom:10px; opacity:0.85; line-height:1.4;">
+  Pilih angle untuk otomatis menempelkan kode tag ke Judul dan dasar prompt ke Isi Prompt.
+</small>
+
+<div class="field-group">
+  <label for="lightingPreset">Preset Cahaya (Lighting)</label>
+  <select id="lightingPreset" name="lightingPreset">
+    <option value="">-- Pilih Preset Cahaya --</option>
+    <option value="MR">[MR] Morning Light — Cahaya pagi segar &amp; lembut</option>
+    <option value="GH">[GH] Golden Hour — Hangat keemasan sore hari</option>
+    <option value="NT">[NT] Night Light — Suasana malam terarah</option>
+    <option value="CB">[CB] Cool Blue Cinematic — Biru cinematic seimbang</option>
+    <option value="CT">[CT] City Lights — Cahaya lampu perkotaan</option>
+    <option value="ST">[ST] Studio Light — Cahaya studio merata</option>
+    <option value="WL">[WL] Window Light — Cahaya alami dari jendela</option>
+    <option value="OV">[OV] Overcast Light — Cahaya mendung merata</option>
+    <option value="LK">[LK] Low-Key Dramatic — Kontras terang-gelap terarah</option>
+  </select>
+  <small id="lightingDesc"></small>
+</div>
+
+    
+    <label for="contentInput">Isi Prompt</label>
+    <textarea id="contentInput" rows="5" placeholder="Tulis atau tempel prompt di sini..."></textarea>
+
+    <div class="form-actions">
+      <button id="btnCancel" class="btn btn-ghost">Batal</button>
+      <button id="btnSave" class="btn btn-primary">Simpan</button>
+    </div>
+  </section>
+
+  <section class="filters">
+    <input type="search" id="searchInput" placeholder="Cari judul atau isi prompt...">
+    <button type="button" id="btnCategoryPicker" class="btn btn-ghost">Kategori ▾</button>
+    <select id="filterCategory" class="hidden">
+      <option value="ALL">Semua Kategori</option>
+      <option value="Karakter">Karakter</option>
+      <option value="Fashion & Produk">Fashion & Produk</option>
+      <option value="Pose & Angle">Pose & Angle</option>
+      <option value="Video">Video</option>
+      <option value="Latar & Cahaya">Latar & Cahaya</option>
+    </select>
+  </section>
+
+ <section id="subCategoryView" class="prompt-list"></section>
+  
+  <main id="promptList" class="prompt-list"></main>
+
+  <div id="toast" class="toast">Tersalin!</div>
+
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      const aiRoughNote = document.getElementById("aiRoughNote");
+      const btnSmartFill = document.getElementById("btnSmartFill");
+      const btnCopyForAi = document.getElementById("btnCopyForAi");
+      const aiStatus = document.getElementById("aiStatus");
+
+      const titleInput = document.getElementById("titleInput");
+      const categoryInput = document.getElementById("categoryInput");
+      const contentInput = document.getElementById("contentInput");
+
+      function showToastMessage(msg) {
+        const toast = document.getElementById("toast");
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      function detectCategory(text) {
+        const t = text.toLowerCase();
+        if (/(angle|angel|sudut|pose|posisi|dari depan|dari samping|close up|full body|berdiri|duduk)/i.test(t)) {
+          return "Pose & Angle";
+        }
+        if (/(video|gerak|kamera bergerak|reels|clip|animasi|motion|durasi)/i.test(t)) {
+          return "Video";
+        }
+        if (/(baju|gamis|kemeja|celana|hijab|fashion|produk|katalog|outfit|linen|kaos)/i.test(t)) {
+          return "Fashion & Produk";
+        }
+        if (/(latar|background|cahaya|lighting|studio|taman|ruangan|pagi|malam|golden hour)/i.test(t)) {
+          return "Latar & Cahaya";
+        }
+        return "Karakter";
+      }
+
+      function buildStructuredPrompt(raw) {
+        const clean = raw.replace(/\s+/g, " ").trim();
+        const lower = clean.toLowerCase();
+
+        const hasRatio = /(9:16|16:9|1:1|4:5)/i.test(lower);
+        const ratioPart = hasRatio ? "" : ", 9:16 vertical";
+
+        const isAngle = /(angle|angel|sudut|dari depan|dari samping)/i.test(lower);
+        const isVideo = /(video|gerak|kamera bergerak|motion)/i.test(lower);
+
+        let core = clean;
+        if (isAngle && /(depan samping|samping depan)/i.test(lower)) {
+          core = "Three-quarter front-side camera angle, clear subject framing, natural perspective";
+        } else if (isAngle && /depan/i.test(lower)) {
+          core = "Front-facing camera angle, balanced framing, natural perspective";
+        } else if (isAngle && /samping/i.test(lower)) {
+          core = "Side profile camera angle, clear silhouette, natural perspective";
+        }
+
+        const realismTail = isVideo
+          ? "smooth natural motion, realistic lighting, natural human skin texture with subtle pores, no plastic finish, sharp focus"
+          : "realistic lighting, natural human skin texture with visible fine skin pores, no plastic skin, realistic proportions, sharp focus";
+
+        return `${core}, ${realismTail}${ratioPart}`.replace(/,\s*,/g, ", ");
+      }
+
+      function makeTitle(raw) {
+        const words = raw
+          .replace(/[^\w\s:.-]/g, " ")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 5);
+        if (!words.length) return "Prompt Baru (9:16)";
+        const titled = words
+          .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(" ");
+        return /9:16/i.test(titled) ? titled : `${titled} (9:16)`;
+      }
+
+      btnSmartFill.addEventListener("click", () => {
+        const raw = aiRoughNote.value.trim();
+        if (!raw) {
+          aiStatus.textContent = "Tulis dulu catatan kasarnya ya.";
+          aiRoughNote.focus();
+          return;
+        }
+
+        const cat = detectCategory(raw);
+        const title = makeTitle(raw);
+        const promptText = buildStructuredPrompt(raw);
+
+        titleInput.value = title;
+        categoryInput.value = cat;
+        contentInput.value = promptText;
+
+        aiStatus.textContent = `Diisi otomatis (${cat}). Silakan cek lalu klik Simpan.`;
+        showToastMessage("Form terisi otomatis!");
+      });
+
+      btnCopyForAi.addEventListener("click", async () => {
+        const raw = aiRoughNote.value.trim();
+        if (!raw) {
+          aiStatus.textContent = "Tulis dulu catatan kasarnya sebelum menyalin format AI.";
+          aiRoughNote.focus();
+          return;
+        }
+
+        const packet = [
+          "Ubah catatan kasar ini menjadi prompt siap pakai untuk konten 9:16 (kulit natural, pori halus, tanpa efek plastik):",
+          `Catatan: ${raw}`,
+          "Kategori: Karakter | Fashion & Produk | Pose & Angle | Video | Latar & Cahaya"
+        ].join("\n");
+
+        try {
+          await navigator.clipboard.writeText(packet);
+          aiStatus.textContent = "Format siap tempel ke chat AI sudah disalin ke clipboard.";
+          showToastMessage("Format AI disalin!");
+        } catch {
+          aiStatus.textContent = "Gagal akses clipboard otomatis, salin manual dari catatanmu.";
+        }
+      });
+    })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js");
+    }
+  </script>
+</body>
+</html>

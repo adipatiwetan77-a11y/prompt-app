@@ -1,0 +1,153 @@
+{
+  "bankPresets": [
+    {
+      "id": "kar-1",
+      "group": "Karakter",
+      "title": "Konsistensi Identitas & Kulit Natural (9:16)",
+      "category": "Karakter",
+      "content": "Keep the exact same face identity, facial structure, hairstyle, and natural body proportions from the reference, natural friendly expression, visible fine skin pores, authentic human skin texture, no plastic or smoothed skin, natural lighting, sharp focus, 9:16 vertical."
+    },
+    {
+      "id": "kar-2",
+      "group": "Karakter",
+      "title": "Ekspresi Ramah & Natural",
+      "category": "Karakter",
+      "content": "Medium close-up portrait, relaxed genuine smile, natural eye contact with camera, soft diffused lighting, visible fine skin pores, natural human skin texture, no artificial retouching, sharp focus, 9:16 vertical."
+    },
+    {
+      "id": "fsh-1",
+      "group": "Fashion & Produk",
+      "title": "Katalog Baju Studio Bersih",
+      "category": "Fashion & Produk",
+      "content": "Full body fashion catalog shot facing camera, clean neutral studio backdrop, relaxed natural posture, clear view of the entire outfit, realistic fabric texture, natural stitching and folds, consistent identity, 9:16 vertical."
+    },
+    {
+      "id": "fsh-2",
+      "group": "Fashion & Produk",
+      "title": "Detail Bahan & Lipatan Kain",
+      "category": "Fashion & Produk",
+      "content": "Medium shot highlighting garment fit, fabric drape, and natural folds, gentle hand placement on the outfit, soft even studio light, accurate color and material texture, consistent face and proportions, 9:16 vertical."
+    },
+    {
+      "id": "pos-1",
+      "group": "Pose & Angle",
+      "title": "Pose Santai Menyamping (Three-Quarter)",
+      "category": "Pose & Angle",
+      "content": "Three-quarter angle shot, body angled slightly to the side with head turned naturally toward camera, relaxed arms, balanced framing, realistic lighting, natural human skin texture with visible fine pores, 9:16 vertical."
+    },
+    {
+      "id": "vid-1",
+      "group": "Video",
+      "title": "Gerak Kamera Maju Pelan (Push-In)",
+      "category": "Video",
+      "content": "Smooth slow camera push-in toward subject, subtle natural breathing and gentle blink, soft warm expression, consistent face identity and body proportions throughout, natural 24fps motion, no distortion, 9:16 vertical."
+    },
+    {
+      "id": "bg-1",
+      "group": "Latar & Cahaya",
+      "title": "Background Studio Polos Minimalis",
+      "category": "Latar & Cahaya",
+      "content": "Clean plain minimalist studio background, soft diffused lighting, subtle natural floor shadow, distraction-free backdrop highlighting the subject and outfit, natural skin texture with fine pores, 9:16 vertical."
+    },
+    {
+      "id": "bg-2",
+      "group": "Latar & Cahaya",
+      "title": "Background Kafe Indoor Hangat",
+      "category": "Latar & Cahaya",
+      "content": "Warm cozy indoor cafe background with soft out-of-focus depth, gentle natural side light, wooden and neutral accents, relaxed atmosphere, natural human skin texture with fine pores, 9:16 vertical."
+    },
+    {
+      "id": "bg-3",
+      "group": "Latar & Cahaya",
+      "title": "Background Trotoar & Jalan Kota",
+      "category": "Latar & Cahaya",
+      "content": "Clean city sidewalk and urban street background with soft bokeh, natural daylight, realistic street depth without clutter, consistent subject identity and natural skin texture, 9:16 vertical."
+    },
+    {
+      "id": "bg-4",
+      "group": "Latar & Cahaya",
+      "title": "Background Taman & Alam Terbuka",
+      "category": "Latar & Cahaya",
+      "content": "Fresh outdoor park and greenery background with soft natural depth of field, gentle daylight, airy natural environment, authentic skin texture with fine pores, no plastic skin, 9:16 vertical."
+    },
+    {
+      "id": "bg-5",
+      "group": "Latar & Cahaya",
+      "title": "Background Green Screen Rata",
+      "category": "Latar & Cahaya",
+      "content": "Evenly lit solid chroma green screen background, clean edge separation around hair and outfit, uniform flat lighting without harsh shadows, sharp focus, 9:16 vertical."
+    }
+  ],
+  "mixerBlocks": {
+    "subject": [
+      {
+        "id": "sb-1",
+        "label": "Identitas & Kulit Natural",
+        "category": "Karakter",
+        "text": "keep exact face identity, facial structure, and natural proportions from reference, visible fine skin pores, natural human skin texture, no plastic skin"
+      },
+      {
+        "id": "sb-2",
+        "label": "Model Katalog Baju",
+        "category": "Fashion & Produk",
+        "text": "consistent model identity and natural body proportions, realistic fabric texture and natural folds, clear outfit presentation"
+      },
+      {
+        "id": "sb-3",
+        "label": "Ekspresi Ramah Santai",
+        "category": "Karakter",
+        "text": "relaxed friendly expression, subtle natural smile, authentic human skin texture with visible fine pores, no plastic skin"
+      }
+    ],
+    "poseAngle": [
+      {
+        "id": "pa-1",
+        "label": "Full Body Front / Santai",
+        "text": "full body shot, relaxed natural standing posture, balanced framing"
+      },
+      {
+        "id": "pa-2",
+        "label": "Three-Quarter Angled",
+        "text": "three-quarter angle view, body turned slightly to the side, natural arm and hand pose"
+      },
+      {
+        "id": "pa-3",
+        "label": "Eye-Level Medium Full",
+        "text": "eye-level camera shot, medium full body framing, calm natural posture"
+      },
+      {
+        "id": "pa-4",
+        "label": "Gerak Video Push-In Halus",
+        "text": "slow gentle camera push-in, subtle natural movement and soft breeze on fabric, consistent 24fps motion"
+      }
+    ],
+    "background": [
+      {
+        "id": "bk-1",
+        "label": "Studio Polos Terang",
+        "text": "clean neutral studio background, soft diffused studio lighting, gentle natural shadow"
+      },
+      {
+        "id": "bk-2",
+        "label": "Kafe Indoor Hangat",
+        "text": "warm indoor cafe background with soft bokeh, gentle natural side light"
+      },
+      {
+        "id": "bk-3",
+        "label": "Jalan Kota & Trotoar",
+        "text": "clean urban sidewalk background, soft background blur, natural daylight"
+      },
+      {
+        "id": "bk-4",
+        "label": "Taman Outdoor Pagi",
+        "text": "fresh outdoor park greenery background, soft morning daylight, natural depth"
+      },
+      {
+        "id": "bk-5",
+        "label": "Green Screen Rata",
+        "text": "even flat green screen background, clean subject edges, uniform lighting"
+      }
+    ]
+  }
+}
+
