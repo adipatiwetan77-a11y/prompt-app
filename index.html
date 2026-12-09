@@ -1,296 +1,216 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prompt App</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#0b1120">
-  <style>
-    .ai-box {
-      margin-bottom: 14px;
-      padding: 12px;
-      border-radius: 10px;
-      background: rgba(14, 165, 233, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .ai-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-    .ai-badge {
-      font-size: 12px;
-      font-weight: 600;
-      color: #38bdf8;
-    }
-    .ai-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-    .ai-status {
-      font-size: 12px;
-      margin-top: 6px;
-      min-height: 16px;
-      color: #94a3b8;
-    }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Studio — Cream Edition</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <h1>⚡ Prompt App</h1>
-      <p class="subtitle">Koleksi prompt siap salin</p>
-    </div>
-    <span id="totalBadge" class="badge">0</span>
-  </header>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">P</span>
+        <div>
+          <h1 class="brand-title">Prompt Studio</h1>
+          <p id="role-status" class="brand-sub">Mode User · Kopas &amp; Racik</p>
+        </div>
+      </div>
+      <div class="top-right">
+        <span id="prompt-count" class="count-badge">0 Prompt</span>
+        <button id="btn-admin-toggle" type="button" class="btn-soft">Admin</button>
+      </div>
+    </header>
 
-  <section class="toolbar">
-    <button id="btnToggleForm" class="btn btn-primary">+ Tambah Prompt</button>
-    <button id="btnExport" class="btn btn-ghost">Backup</button>
-    <button id="btnImportTrigger" class="btn btn-ghost">Restore</button>
-    <input type="file" id="importFile" accept=".json" hidden>
-<button type="button" id="btnHome" class="btn btn-ghost">Home</button>
-</section>
+    <!-- Panel Pengaturan Admin (Hanya muncul saat Mode Admin aktif) -->
+    <section id="admin-panel" class="admin-panel" hidden>
+      <div class="admin-head">
+        <strong>Pengaturan Admin</strong>
+        <button id="btn-logout-admin" type="button" class="mini-btn">Keluar Admin</button>
+      </div>
+      <div class="admin-grid">
+        <label class="input-group">
+          <span>Gemini API Key (Tersimpan lokal di perangkat Admin)</span>
+          <input
+            id="admin-api-key"
+            type="password"
+            placeholder="Tempel API Key Gemini di sini..."
+            autocomplete="off"
+          />
+        </label>
+        <div class="admin-actions">
+          <button id="btn-save-key" type="button" class="btn-dark">Simpan Key</button>
+          <button id="btn-open-add" type="button" class="btn-soft">+ Tambah Prompt</button>
+          <button id="btn-backup" type="button" class="btn-soft">Backup</button>
+          <button id="btn-restore" type="button" class="btn-soft">Restore</button>
+          <input id="restore-file" type="file" accept="application/json" hidden />
+        </div>
+      </div>
+    </section>
 
-  <section id="formBox" class="form-box hidden">
-    <h2 id="formTitle">Tambah Prompt Baru</h2>
-    <input type="hidden" id="promptId">
+    <!-- Hero & Kotak Racik Cepat untuk User -->
+    <section class="hero-box">
+      <h2 class="hero-title">AI Prompt Library</h2>
+      <p class="hero-desc">Racik ide dengan preset angle &amp; cahaya, lalu salin prompt siap pakai.</p>
 
-    <!-- BLOK ASISTEN CATAT LOKAL (TANPA GAGAL FETCH) -->
-    <div class="ai-box">
-      <div class="ai-header">
-        <span class="ai-badge">✨ Asisten Catat Cepat</span>
+      <div class="mode-pills" role="tablist" aria-label="Mode cepat">
+        <button type="button" class="mode-pill active" data-mode="Semua">Semua</button>
+        <button type="button" class="mode-pill" data-mode="Image">Image</button>
+        <button type="button" class="mode-pill" data-mode="Video">Video</button>
       </div>
 
-      <label for="aiRoughNote">Catatan Kasar / Ide</label>
-      <textarea id="aiRoughNote" rows="2" placeholder="Contoh: ambil angel foto kamera dari depan samping, model natural, 9:16"></textarea>
+      <div class="composer-card">
+        <textarea
+          id="quick-composer-input"
+          class="composer-textarea"
+          rows="3"
+          placeholder="Ketik ide dasar atau pilih prompt di bawah, lalu racik angle &amp; cahaya untuk disalin..."
+        ></textarea>
 
-      <div class="ai-actions">
-        <button type="button" id="btnCopyForAi" class="btn btn-ghost" style="padding: 7px 12px; font-size: 12px;">
-          Salin Format AI
-        </button>
-        <button type="button" id="btnSmartFill" class="btn btn-primary" style="padding: 7px 14px; font-size: 13px;">
-          ✨ Rapikan & Isi Form
-        </button>
+        <div class="composer-presets">
+          <select id="quick-angle" aria-label="Preset Angle">
+            <option value="">Angle kamera</option>
+            <option value="eye-level medium shot, clean framing">Eye-level Medium</option>
+            <option value="close-up portrait, sharp focus on eyes and skin texture">Close-up Portrait</option>
+            <option value="full body lookbook shot, balanced framing">Full Body Lookbook</option>
+          </select>
+
+          <select id="quick-lighting" aria-label="Preset Cahaya">
+            <option value="">Cahaya</option>
+            <option value="soft diffused studio lighting, natural shadows">Soft Studio</option>
+            <option value="natural window light, authentic skin pores, non-plastic finish">Natural Window</option>
+            <option value="warm late afternoon sunlight, gentle rim light">Warm Afternoon</option>
+          </select>
+
+          <button id="btn-quick-copy" type="button" class="btn-dark">
+            Salin Racikan
+          </button>
+        </div>
       </div>
-      <div id="aiStatus" class="ai-status"></div>
+    </section>
+
+    <!-- Pencarian & Kategori -->
+    <section class="filter-section">
+      <input
+        id="search-input"
+        class="search-box"
+        type="search"
+        placeholder="Cari judul atau isi prompt..."
+        autocomplete="off"
+      />
+      <div id="category-tabs" class="category-scroll">
+        <button type="button" class="cat-chip active" data-category="Semua">Semua</button>
+        <button type="button" class="cat-chip" data-category="Karakter">Karakter</button>
+        <button type="button" class="cat-chip" data-category="Fashion & Produk">Fashion &amp; Produk</button>
+        <button type="button" class="cat-chip" data-category="Pose & Angle">Pose &amp; Angle</button>
+        <button type="button" class="cat-chip" data-category="Video">Video</button>
+        <button type="button" class="cat-chip" data-category="Latar & Cahaya">Latar &amp; Cahaya</button>
+      </div>
+    </section>
+
+    <!-- Ringkasan Jumlah per Kategori -->
+    <section id="category-summary" class="summary-card"></section>
+
+    <!-- Grid Kartu Prompt -->
+    <main id="prompt-grid" class="prompt-grid"></main>
+  </div>
+
+  <!-- Bottom Bar Navigasi HP -->
+  <nav class="bottom-nav" aria-label="Navigasi bawah">
+    <button type="button" id="nav-home" class="nav-item active">Home</button>
+    <button type="button" id="nav-search" class="nav-item">Cari</button>
+    <button type="button" id="nav-copy-top" class="nav-item">Salin Atas</button>
+    <button type="button" id="nav-admin" class="nav-item">Admin</button>
+  </nav>
+
+  <!-- Modal Login PIN Admin -->
+  <div id="pin-modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-sheet modal-compact">
+      <div class="sheet-header">
+        <h3>Masuk Mode Admin</h3>
+        <button type="button" id="btn-close-pin" class="close-btn" aria-label="Tutup">✕</button>
+      </div>
+      <form id="pin-form" class="sheet-form">
+        <label class="input-group">
+          <span>Masukkan PIN Admin</span>
+          <input id="pin-input" type="password" required placeholder="••••" autocomplete="off" />
+        </label>
+        <div class="sheet-footer">
+          <button type="button" id="btn-cancel-pin" class="btn-soft">Batal</button>
+          <button type="submit" class="btn-dark">Masuk</button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <label for="titleInput">Judul</label>
-    <input type="text" id="titleInput" placeholder="Contoh: Studio Fashion 9:16">
+  <!-- Modal Tambah / Edit Prompt (Khusus Admin) -->
+  <div id="prompt-modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="sheet-header">
+        <h3 id="modal-title">Tambah Prompt</h3>
+        <button type="button" id="btn-close-modal" class="close-btn" aria-label="Tutup">✕</button>
+      </div>
 
-    <label for="categoryInput">Kategori</label>
+      <form id="prompt-form" class="sheet-form">
+        <input type="hidden" id="edit-id" />
 
-    <select id="categoryInput">
-      <option value="Karakter">Karakter</option>
-      <option value="Fashion & Produk">Fashion & Produk</option>
-      <option value="Pose & Angle">Pose & Angle</option>
-      <option value="Video">Video</option>
-      <option value="Latar & Cahaya">Latar & Cahaya</option>
-    </select>
-<label for="anglePresetSelect">Preset Angle Kamera (Opsional)</label>
-<select id="anglePresetSelect">
-  <option value="">-- Pilih angle cepat (16 pilihan) --</option>
-  <option value="EL">[EL] Eye Level — Sejajar mata (natural & akrab)</option>
-  <option value="HA">[HA] High Angle — Dari atas (kesan mungil/santai)</option>
-  <option value="LA">[LA] Low Angle — Dari bawah (kesan tinggi/tegas)</option>
-  <option value="BE">[BE] Bird's Eye — Tegak lurus dari atas (top-down)</option>
-  <option value="OH">[OH] Overhead Shot — Dari atas agak longgar</option>
-  <option value="WE">[WE] Worm's Eye — Dekat tanah ke atas (dramatis)</option>
-  <option value="GL">[GL] Ground Level — Sejajar lantai/tanah</option>
-  <option value="FV">[FV] Front View — Tepat dari depan (simetris)</option>
-  <option value="TQ">[TQ] Three-Quarter — Serong tiga perempat (luwes)</option>
-  <option value="SP">[SP] Side Profile — Samping penuh (siluet/profil)</option>
-  <option value="BV">[BV] Back View — Dari belakang (pakaian/arah)</option>
-  <option value="OTS">[OTS] Over-the-Shoulder — Melewati bahu</option>
-  <option value="DA">[DA] Dutch Angle — Miring (dinamis/edgy)</option>
-  <option value="POV">[POV] POV — Sudut pandang orang pertama</option>
-  <option value="HL">[HL] Hip Level — Setinggi pinggul (gerak tubuh)</option>
-  <option value="KL">[KL] Knee Level — Setinggi lutut (kaki/baju bawah)</option>
-</select>
-<small id="anglePresetInfo" style="display:block; margin-top:6px; margin-bottom:10px; opacity:0.85; line-height:1.4;">
-  Pilih angle untuk otomatis menempelkan kode tag ke Judul dan dasar prompt ke Isi Prompt.
-</small>
+        <label class="input-group">
+          <span>Judul Prompt</span>
+          <input id="prompt-title" type="text" required placeholder="Contoh: Studio Fashion Model 9:16" />
+        </label>
 
-<div class="field-group">
-  <label for="lightingPreset">Preset Cahaya (Lighting)</label>
-  <select id="lightingPreset" name="lightingPreset">
-    <option value="">-- Pilih Preset Cahaya --</option>
-    <option value="MR">[MR] Morning Light — Cahaya pagi segar &amp; lembut</option>
-    <option value="GH">[GH] Golden Hour — Hangat keemasan sore hari</option>
-    <option value="NT">[NT] Night Light — Suasana malam terarah</option>
-    <option value="CB">[CB] Cool Blue Cinematic — Biru cinematic seimbang</option>
-    <option value="CT">[CT] City Lights — Cahaya lampu perkotaan</option>
-    <option value="ST">[ST] Studio Light — Cahaya studio merata</option>
-    <option value="WL">[WL] Window Light — Cahaya alami dari jendela</option>
-    <option value="OV">[OV] Overcast Light — Cahaya mendung merata</option>
-    <option value="LK">[LK] Low-Key Dramatic — Kontras terang-gelap terarah</option>
-  </select>
-  <small id="lightingDesc"></small>
-</div>
+        <label class="input-group">
+          <span>Kategori</span>
+          <select id="prompt-category">
+            <option value="Karakter">Karakter</option>
+            <option value="Fashion & Produk">Fashion &amp; Produk</option>
+            <option value="Pose & Angle">Pose &amp; Angle</option>
+            <option value="Video">Video</option>
+            <option value="Latar & Cahaya">Latar &amp; Cahaya</option>
+          </select>
+        </label>
 
-    
-    <label for="contentInput">Isi Prompt</label>
-    <textarea id="contentInput" rows="5" placeholder="Tulis atau tempel prompt di sini..."></textarea>
+        <div class="two-col">
+          <label class="input-group">
+            <span>Preset Angle</span>
+            <select id="modal-angle">
+              <option value="">-- Pilih Angle --</option>
+              <option value="eye-level medium shot, clean framing">Eye-level Medium</option>
+              <option value="close-up portrait, sharp focus on eyes and skin texture">Close-up Portrait</option>
+              <option value="full body lookbook shot, balanced framing">Full Body Lookbook</option>
+            </select>
+          </label>
 
-    <div class="form-actions">
-      <button id="btnCancel" class="btn btn-ghost">Batal</button>
-      <button id="btnSave" class="btn btn-primary">Simpan</button>
+          <label class="input-group">
+            <span>Preset Cahaya</span>
+            <select id="modal-lighting">
+              <option value="">-- Pilih Cahaya --</option>
+              <option value="soft diffused studio lighting, natural shadows">Soft Studio</option>
+              <option value="natural window light, authentic skin pores, non-plastic finish">Natural Window</option>
+              <option value="warm late afternoon sunlight, gentle rim light">Warm Afternoon</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="input-group">
+          <span>Isi Prompt</span>
+          <textarea id="prompt-body" rows="5" required placeholder="Tulis isi prompt lengkap..."></textarea>
+        </label>
+
+        <div class="sheet-footer">
+          <button type="button" id="btn-polish-ai" class="btn-soft">Poles dengan AI</button>
+          <button type="button" id="btn-cancel-modal" class="btn-soft">Batal</button>
+          <button type="submit" class="btn-dark">Simpan</button>
+        </div>
+      </form>
     </div>
-  </section>
+  </div>
 
-  <section class="filters">
-    <input type="search" id="searchInput" placeholder="Cari judul atau isi prompt...">
-    <button type="button" id="btnCategoryPicker" class="btn btn-ghost">Kategori ▾</button>
-    <select id="filterCategory" class="hidden">
-      <option value="ALL">Semua Kategori</option>
-      <option value="Karakter">Karakter</option>
-      <option value="Fashion & Produk">Fashion & Produk</option>
-      <option value="Pose & Angle">Pose & Angle</option>
-      <option value="Video">Video</option>
-      <option value="Latar & Cahaya">Latar & Cahaya</option>
-    </select>
-  </section>
-
- <section id="subCategoryView" class="prompt-list"></section>
-  
-  <main id="promptList" class="prompt-list"></main>
-
-  <div id="toast" class="toast">Tersalin!</div>
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
-  <script>
-    (function () {
-      const aiRoughNote = document.getElementById("aiRoughNote");
-      const btnSmartFill = document.getElementById("btnSmartFill");
-      const btnCopyForAi = document.getElementById("btnCopyForAi");
-      const aiStatus = document.getElementById("aiStatus");
-
-      const titleInput = document.getElementById("titleInput");
-      const categoryInput = document.getElementById("categoryInput");
-      const contentInput = document.getElementById("contentInput");
-
-      function showToastMessage(msg) {
-        const toast = document.getElementById("toast");
-        if (!toast) return;
-        toast.textContent = msg;
-        toast.classList.add("show");
-        setTimeout(() => toast.classList.remove("show"), 1800);
-      }
-
-      function detectCategory(text) {
-        const t = text.toLowerCase();
-        if (/(angle|angel|sudut|pose|posisi|dari depan|dari samping|close up|full body|berdiri|duduk)/i.test(t)) {
-          return "Pose & Angle";
-        }
-        if (/(video|gerak|kamera bergerak|reels|clip|animasi|motion|durasi)/i.test(t)) {
-          return "Video";
-        }
-        if (/(baju|gamis|kemeja|celana|hijab|fashion|produk|katalog|outfit|linen|kaos)/i.test(t)) {
-          return "Fashion & Produk";
-        }
-        if (/(latar|background|cahaya|lighting|studio|taman|ruangan|pagi|malam|golden hour)/i.test(t)) {
-          return "Latar & Cahaya";
-        }
-        return "Karakter";
-      }
-
-      function buildStructuredPrompt(raw) {
-        const clean = raw.replace(/\s+/g, " ").trim();
-        const lower = clean.toLowerCase();
-
-        const hasRatio = /(9:16|16:9|1:1|4:5)/i.test(lower);
-        const ratioPart = hasRatio ? "" : ", 9:16 vertical";
-
-        const isAngle = /(angle|angel|sudut|dari depan|dari samping)/i.test(lower);
-        const isVideo = /(video|gerak|kamera bergerak|motion)/i.test(lower);
-
-        let core = clean;
-        if (isAngle && /(depan samping|samping depan)/i.test(lower)) {
-          core = "Three-quarter front-side camera angle, clear subject framing, natural perspective";
-        } else if (isAngle && /depan/i.test(lower)) {
-          core = "Front-facing camera angle, balanced framing, natural perspective";
-        } else if (isAngle && /samping/i.test(lower)) {
-          core = "Side profile camera angle, clear silhouette, natural perspective";
-        }
-
-        const realismTail = isVideo
-          ? "smooth natural motion, realistic lighting, natural human skin texture with subtle pores, no plastic finish, sharp focus"
-          : "realistic lighting, natural human skin texture with visible fine skin pores, no plastic skin, realistic proportions, sharp focus";
-
-        return `${core}, ${realismTail}${ratioPart}`.replace(/,\s*,/g, ", ");
-      }
-
-      function makeTitle(raw) {
-        const words = raw
-          .replace(/[^\w\s:.-]/g, " ")
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 5);
-        if (!words.length) return "Prompt Baru (9:16)";
-        const titled = words
-          .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-          .join(" ");
-        return /9:16/i.test(titled) ? titled : `${titled} (9:16)`;
-      }
-
-      btnSmartFill.addEventListener("click", () => {
-        const raw = aiRoughNote.value.trim();
-        if (!raw) {
-          aiStatus.textContent = "Tulis dulu catatan kasarnya ya.";
-          aiRoughNote.focus();
-          return;
-        }
-
-        const cat = detectCategory(raw);
-        const title = makeTitle(raw);
-        const promptText = buildStructuredPrompt(raw);
-
-        titleInput.value = title;
-        categoryInput.value = cat;
-        contentInput.value = promptText;
-
-        aiStatus.textContent = `Diisi otomatis (${cat}). Silakan cek lalu klik Simpan.`;
-        showToastMessage("Form terisi otomatis!");
-      });
-
-      btnCopyForAi.addEventListener("click", async () => {
-        const raw = aiRoughNote.value.trim();
-        if (!raw) {
-          aiStatus.textContent = "Tulis dulu catatan kasarnya sebelum menyalin format AI.";
-          aiRoughNote.focus();
-          return;
-        }
-
-        const packet = [
-          "Ubah catatan kasar ini menjadi prompt siap pakai untuk konten 9:16 (kulit natural, pori halus, tanpa efek plastik):",
-          `Catatan: ${raw}`,
-          "Kategori: Karakter | Fashion & Produk | Pose & Angle | Video | Latar & Cahaya"
-        ].join("\n");
-
-        try {
-          await navigator.clipboard.writeText(packet);
-          aiStatus.textContent = "Format siap tempel ke chat AI sudah disalin ke clipboard.";
-          showToastMessage("Format AI disalin!");
-        } catch {
-          aiStatus.textContent = "Gagal akses clipboard otomatis, salin manual dari catatanmu.";
-        }
-      });
-    })();
-  </script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js");
-    }
-  </script>
 </body>
 </html>
