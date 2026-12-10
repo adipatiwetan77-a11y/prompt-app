@@ -1,613 +1,515 @@
-const STORAGE_KEY = "prompt_app_items_v1";
-const ADMIN_KEY_STORAGE = "prompt_app_gemini_key_v1";
-const ADMIN_SESSION_KEY = "prompt_app_is_admin_v1";
-const ADMIN_PIN = "1234"; // Ganti sesuai PIN pilihanmu
-
-const CATEGORIES = [
-  "Karakter",
-  "Fashion & Produk",
-  "Pose & Angle",
-  "Video",
-  "Latar & Cahaya"
-];
+const ADMIN_PIN = "12345678";
+const STORAGE_KEYS = {
+  prompts: "prompt_studio_prompts_v1",
+  adminAuth: "prompt_studio_admin_auth_v1",
+  apiKey: "prompt_studio_gemini_key_v1"
+};
 
 const DEFAULT_PROMPTS = [
   {
-    id: "sample-1",
+    id: "p-karakter-1",
     title: "Konsistensi Karakter & Kulit",
     category: "Karakter",
+    mode: "Image",
     body: "Consistent character portrait, natural human skin with visible fine pores, subtle imperfections, realistic lighting, non-plastic finish, 9:16 vertical."
   },
   {
-    id: "sample-2",
+    id: "p-fashion-1",
     title: "Lookbook Fashion & Produk",
     category: "Fashion & Produk",
-    body: "Clean editorial fashion showcase highlighting garment drape and fabric weave, balanced studio lighting, crisp detail, 9:16 vertical."
+    mode: "Image",
+    body: "Clean editorial fashion showcase highlighting fabric texture, drape, and clean tailoring details, sharp focus, 9:16 vertical."
   },
   {
-    id: "sample-3",
-    title: "Gerak Video Vertikal 9:16",
+    id: "p-video-1",
+    title: "Gerakan Kamera Halus 9:16",
     category: "Video",
-    body: "Smooth vertical short-form camera motion, natural posture and subtle movement, consistent character appearance, 9:16 vertical."
+    mode: "Video",
+    body: "Smooth camera motion, natural subject movement, consistent facial identity and outfit details, clean cinematic pacing, 9:16 vertical."
   }
 ];
 
 let state = {
   prompts: [],
   isAdmin: false,
-  activeCategory: "Semua",
-  modeFilter: "Semua",
-  search: "",
-  showSummary: true
-};
-
-const els = {
-  roleStatus: document.getElementById("role-status"),
-  promptCount: document.getElementById("prompt-count"),
-  btnAdminToggle: document.getElementById("btn-admin-toggle"),
-  adminPanel: document.getElementById("admin-panel"),
-  adminApiKey: document.getElementById("admin-api-key"),
-  btnSaveKey: document.getElementById("btn-save-key"),
-  btnLogoutAdmin: document.getElementById("btn-logout-admin"),
-  btnOpenAdd: document.getElementById("btn-open-add"),
-  btnBackup: document.getElementById("btn-backup"),
-  btnRestore: document.getElementById("btn-restore"),
-  restoreFile: document.getElementById("restore-file"),
-  quickInput: document.getElementById("quick-composer-input"),
-  quickAngle: document.getElementById("quick-angle"),
-  quickLighting: document.getElementById("quick-lighting"),
-  btnQuickCopy: document.getElementById("btn-quick-copy"),
-  searchInput: document.getElementById("search-input"),
-  categoryTabs: document.getElementById("category-tabs"),
-  modePills: document.querySelector(".mode-pills"),
-  categorySummary: document.getElementById("category-summary"),
-  promptGrid: document.getElementById("prompt-grid"),
-  navHome: document.getElementById("nav-home"),
-  navSearch: document.getElementById("nav-search"),
-  navCopyTop: document.getElementById("nav-copy-top"),
-  navAdmin: document.getElementById("nav-admin"),
-  pinModal: document.getElementById("pin-modal"),
-  pinForm: document.getElementById("pin-form"),
-  pinInput: document.getElementById("pin-input"),
-  btnClosePin: document.getElementById("btn-close-pin"),
-  btnCancelPin: document.getElementById("btn-cancel-pin"),
-  modal: document.getElementById("prompt-modal"),
-  modalTitle: document.getElementById("modal-title"),
-  btnCloseModal: document.getElementById("btn-close-modal"),
-  btnCancelModal: document.getElementById("btn-cancel-modal"),
-  btnPolishAi: document.getElementById("btn-polish-ai"),
-  form: document.getElementById("prompt-form"),
-  editId: document.getElementById("edit-id"),
-  titleInput: document.getElementById("prompt-title"),
-  categorySelect: document.getElementById("prompt-category"),
-  modalAngle: document.getElementById("modal-angle"),
-  modalLighting: document.getElementById("modal-lighting"),
-  bodyTextarea: document.getElementById("prompt-body"),
-  toast: document.getElementById("toast")
+  mode: "Semua",
+  category: "Semua",
+  search: ""
 };
 
 let toastTimer = null;
-function showToast(msg) {
-  els.toast.textContent = msg;
-  els.toast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1900);
+
+function $(id) {
+  return document.getElementById(id);
 }
 
-function loadPrompts() {
+function showToast(message) {
+  const toast = $("toast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2200);
+}
+
+function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PROMPTS));
-      return [...DEFAULT_PROMPTS];
-    }
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [...DEFAULT_PROMPTS];
+    const savedPrompts = JSON.parse(localStorage.getItem(STORAGE_KEYS.prompts) || "null");
+    state.prompts = Array.isArray(savedPrompts) && savedPrompts.length ? savedPrompts : [...DEFAULT_PROMPTS];
   } catch {
-    return [...DEFAULT_PROMPTS];
+    state.prompts = [...DEFAULT_PROMPTS];
+  }
+
+  state.isAdmin = sessionStorage.getItem(STORAGE_KEYS.adminAuth) === "true";
+
+  const savedKey = localStorage.getItem(STORAGE_KEYS.apiKey) || "";
+  if ($("admin-api-key")) {
+    $("admin-api-key").value = savedKey;
   }
 }
 
 function savePrompts() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.prompts));
+  localStorage.setItem(STORAGE_KEYS.prompts, JSON.stringify(state.prompts));
 }
 
-function applyPresetClause(text, groupValues, newClause) {
-  let cleaned = text.trim();
-  for (const val of groupValues) {
-    if (!val) continue;
-    const escaped = val.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    cleaned = cleaned
-      .replace(new RegExp(",?\\s*" + escaped, "gi"), "")
-      .replace(/\s{2,}/g, " ")
-      .replace(/,\s*,/g, ",")
-      .replace(/^,\s*|,\s*$/g, "")
-      .trim();
+function setAdminMode(active) {
+  state.isAdmin = Boolean(active);
+  sessionStorage.setItem(STORAGE_KEYS.adminAuth, state.isAdmin ? "true" : "false");
+  updateAdminUI();
+  renderPrompts();
+  showToast(state.isAdmin ? "Mode Admin aktif" : "Keluar dari Mode Admin");
+}
+
+function updateAdminUI() {
+  const statusEl = $("role-status");
+  const panelEl = $("admin-panel");
+  const toggleBtn = $("btn-admin-toggle");
+
+  if (statusEl) {
+    statusEl.textContent = state.isAdmin
+      ? "Mode Admin · Kelola & Racik Prompt"
+      : "Mode User · Kopas & Racik";
   }
-  if (!newClause) return cleaned;
 
-  const suffixRegex = /(,\s*9:16 vertical\.?|\s+9:16 vertical\.?)$/i;
-  const match = cleaned.match(suffixRegex);
-  const suffix = match ? match[0] : "";
-  const core = suffix ? cleaned.slice(0, -suffix.length).trim() : cleaned;
-  const joinedCore = core ? `${core}, ${newClause}` : newClause;
-  return suffix ? `${joinedCore}${suffix}` : joinedCore;
+  if (panelEl) {
+    panelEl.hidden = !state.isAdmin;
+  }
+
+  if (toggleBtn) {
+    toggleBtn.textContent = state.isAdmin ? "Admin Aktif" : "Admin";
+  }
 }
 
-function syncAdminUI() {
-  els.roleStatus.textContent = state.isAdmin
-    ? "Mode Admin Aktif · Edit & API Key"
-    : "Mode User · Kopas & Racik";
-  els.btnAdminToggle.textContent = state.isAdmin ? "Admin Aktif" : "Admin";
-  els.adminPanel.hidden = !state.isAdmin;
+function openPinModal() {
   if (state.isAdmin) {
-    els.adminApiKey.value = localStorage.getItem(ADMIN_KEY_STORAGE) || "";
-  } else {
-    els.adminApiKey.value = "";
-  }
-  renderGrid();
-}
-
-function renderSummary() {
-  if (!state.showSummary) {
-    els.categorySummary.style.display = "none";
+    const panel = $("admin-panel");
+    if (panel) {
+      panel.hidden = false;
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
     return;
   }
-  els.categorySummary.style.display = "grid";
-  els.categorySummary.innerHTML = CATEGORIES.map((cat) => {
-    const count = state.prompts.filter((p) => p.category === cat).length;
-    return `
-      <div class="summary-row">
-        <span>${escapeHtml(cat)}</span>
-        <strong>${count} prompt</strong>
-      </div>
-    `;
-  }).join("");
+
+  const modal = $("pin-modal");
+  const input = $("pin-input");
+  if (!modal) return;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  if (input) {
+    input.value = "";
+    setTimeout(() => input.focus(), 60);
+  }
+}
+
+function closePinModal() {
+  const modal = $("pin-modal");
+  if (!modal) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+}
+
+function openPromptModal(promptItem = null) {
+  if (!state.isAdmin) {
+    openPinModal();
+    return;
+  }
+
+  const modal = $("prompt-modal");
+  if (!modal) return;
+
+  $("modal-title").textContent = promptItem ? "Edit Prompt" : "Tambah Prompt";
+  $("edit-id").value = promptItem ? promptItem.id : "";
+  $("prompt-title").value = promptItem ? promptItem.title : "";
+  $("prompt-category").value = promptItem ? promptItem.category : "Karakter";
+  $("modal-angle").value = "";
+  $("modal-lighting").value = "";
+  $("modal-bg").value = "";
+  $("prompt-body").value = promptItem ? promptItem.body : "";
+
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  setTimeout(() => $("prompt-title")?.focus(), 60);
+}
+
+function closePromptModal() {
+  const modal = $("prompt-modal");
+  if (!modal) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+}
+
+function buildComposedPrompt(baseText, angleVal, lightVal, bgVal) {
+  const parts = [baseText, angleVal, lightVal, bgVal]
+    .map((item) => (item || "").trim())
+    .filter(Boolean);
+  return parts.join(", ");
+}
+
+async function copyToClipboard(text, successMsg = "Prompt berhasil disalin") {
+  const clean = (text || "").trim();
+  if (!clean) {
+    showToast("Teks prompt masih kosong");
+    return;
+  }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(clean);
+    } else {
+      const helper = document.createElement("textarea");
+      helper.value = clean;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      document.execCommand("copy");
+      document.body.removeChild(helper);
+    }
+    showToast(successMsg);
+  } catch {
+    showToast("Gagal menyalin teks");
+  }
 }
 
 function getFilteredPrompts() {
   const q = state.search.trim().toLowerCase();
+
   return state.prompts.filter((item) => {
-    const matchCat =
-      state.activeCategory === "Semua" || item.category === state.activeCategory;
+    const matchCategory = state.category === "Semua" || item.category === state.category;
     const matchMode =
-      state.modeFilter === "Semua" ||
-      (state.modeFilter === "Video" && item.category === "Video") ||
-      (state.modeFilter === "Image" && item.category !== "Video");
-    const matchText =
+      state.mode === "Semua" ||
+      (item.mode && item.mode.toLowerCase() === state.mode.toLowerCase()) ||
+      (state.mode === "Video" && item.category === "Video") ||
+      (state.mode === "Image" && item.category !== "Video");
+
+    const matchSearch =
       !q ||
-      item.title.toLowerCase().includes(q) ||
-      item.body.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q);
-    return matchCat && matchMode && matchText;
+      (item.title || "").toLowerCase().includes(q) ||
+      (item.body || "").toLowerCase().includes(q) ||
+      (item.category || "").toLowerCase().includes(q);
+
+    return matchCategory && matchMode && matchSearch;
   });
 }
 
-function renderGrid() {
-  const filtered = getFilteredPrompts();
-  els.promptCount.textContent = `${state.prompts.length} Prompt`;
+function renderSummary() {
+  const summaryEl = $("category-summary");
+  if (!summaryEl) return;
 
-  if (filtered.length === 0) {
-    els.promptGrid.innerHTML = `<div class="empty-box">Belum ada prompt yang sesuai dengan filter.</div>`;
-    return;
-  }
+  const categories = [
+    "Karakter",
+    "Fashion & Produk",
+    "Pose & Angle",
+    "Video",
+    "Latar & Cahaya"
+  ];
 
-  els.promptGrid.innerHTML = filtered
-    .map(
-      (item) => `
-      <article class="prompt-card" data-id="${escapeHtml(item.id)}">
+  summaryEl.innerHTML = categories
+    .map((cat) => {
+      const count = state.prompts.filter((p) => p.category === cat).length;
+      return `
         <div>
-          <span class="card-cat">${escapeHtml(item.category)}</span>
-          <h3 class="card-title">${escapeHtml(item.title)}</h3>
-          <p class="card-preview">${escapeHtml(item.body)}</p>
+          <span>${cat}</span>
+          <strong>${count} prompt</strong>
         </div>
-        <div class="card-btns">
-          <button type="button" class="mini-btn copy" data-action="copy">Kopas</button>
-          <button type="button" class="mini-btn" data-action="load">Racik</button>
-          ${
-            state.isAdmin
-              ? `
-            <button type="button" class="mini-btn" data-action="edit">Edit</button>
-            <button type="button" class="mini-btn" data-action="delete">Hapus</button>
-          `
-              : ""
-          }
-        </div>
-      </article>
-    `
-    )
+      `;
+    })
     .join("");
 }
 
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+function renderPrompts() {
+  const gridEl = $("prompt-grid");
+  const countEl = $("prompt-count");
+  if (!gridEl) return;
 
-function resetHome() {
-  state.activeCategory = "Semua";
-  state.modeFilter = "Semua";
-  state.search = "";
-  state.showSummary = true;
-  els.searchInput.value = "";
-  document.querySelectorAll(".cat-chip").forEach((c) => {
-    c.classList.toggle("active", c.dataset.category === "Semua");
-  });
-  document.querySelectorAll(".mode-pill").forEach((m) => {
-    m.classList.toggle("active", m.dataset.mode === "Semua");
-  });
+  const filtered = getFilteredPrompts();
+
+  if (countEl) {
+    countEl.textContent = `${filtered.length} Prompt`;
+  }
+
   renderSummary();
-  renderGrid();
-}
 
-function openPinModal() {
-  els.pinInput.value = "";
-  els.pinModal.classList.add("open");
-  els.pinModal.setAttribute("aria-hidden", "false");
-  setTimeout(() => els.pinInput.focus(), 50);
-}
-
-function closePinModal() {
-  els.pinModal.classList.remove("open");
-  els.pinModal.setAttribute("aria-hidden", "true");
-}
-
-function openPromptModal(item = null) {
-  if (!state.isAdmin) {
-    showToast("Khusus Admin");
-    return;
-  }
-  els.modalAngle.value = "";
-  els.modalLighting.value = "";
-  if (item) {
-    els.modalTitle.textContent = "Edit Prompt";
-    els.editId.value = item.id;
-    els.titleInput.value = item.title;
-    els.categorySelect.value = item.category;
-    els.bodyTextarea.value = item.body;
-  } else {
-    els.modalTitle.textContent = "Tambah Prompt";
-    els.editId.value = "";
-    els.titleInput.value = "";
-    els.categorySelect.value =
-      state.activeCategory !== "Semua" ? state.activeCategory : "Karakter";
-    els.bodyTextarea.value = els.quickInput.value.trim();
-  }
-  els.modal.classList.add("open");
-  els.modal.setAttribute("aria-hidden", "false");
-}
-
-function closePromptModal() {
-  els.modal.classList.remove("open");
-  els.modal.setAttribute("aria-hidden", "true");
-}
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast("Prompt disalin ✓");
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    document.body.removeChild(ta);
-    showToast("Prompt disalin ✓");
-  }
-}
-
-// Poles prompt khusus Admin menggunakan Gemini API
-async function polishWithAdminAI() {
-  if (!state.isAdmin) {
-    showToast("Khusus Admin");
-    return;
-  }
-  const apiKey = (localStorage.getItem(ADMIN_KEY_STORAGE) || "").trim();
-  const rawPrompt = els.bodyTextarea.value.trim();
-  if (!apiKey) {
-    showToast("Simpan API Key Admin dulu");
-    return;
-  }
-  if (!rawPrompt) {
-    showToast("Isi draf prompt dulu");
+  if (!filtered.length) {
+    gridEl.innerHTML = `
+      <article>
+        <h4>Tidak ada prompt cocok</h4>
+        <p>Coba ubah kata kunci pencarian atau pilih kategori lain.</p>
+      </article>
+    `;
     return;
   }
 
-  const prevLabel = els.btnPolishAi.textContent;
-  els.btnPolishAi.disabled = true;
-  els.btnPolishAi.textContent = "Memoles...";
+  gridEl.innerHTML = "";
 
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: `Refine and structure this image/video prompt concisely in clear descriptive English while keeping the core subject, natural skin texture, lighting, and vertical framing intact. Return only the polished prompt text without extra commentary:\n\n${rawPrompt}`
-                }
-              ]
-            }
-          ]
-        })
-      }
-    );
-    const data = await res.json();
-    const polished =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-    if (!res.ok || !polished) {
-      throw new Error(data?.error?.message || "Gagal memoles");
-    }
-    els.bodyTextarea.value = polished;
-    showToast("Prompt dipoles AI ✓");
-  } catch {
-    showToast("Gagal memanggil AI · cek API Key");
-  } finally {
-    els.btnPolishAi.disabled = false;
-    els.btnPolishAi.textContent = prevLabel;
-  }
-}
+  filtered.forEach((item) => {
+    const card = document.createElement("article");
 
-// Admin Events
-els.btnAdminToggle.addEventListener("click", () => {
-  if (state.isAdmin) {
-    els.adminPanel.hidden = !els.adminPanel.hidden;
-  } else {
-    openPinModal();
-  }
-});
+    const catLabel = document.createElement("small");
+    catLabel.textContent = item.category || "Umum";
+    catLabel.style.color = "#9ca3af";
+    catLabel.style.fontWeight = "700";
 
-els.pinForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (els.pinInput.value.trim() === ADMIN_PIN) {
-    state.isAdmin = true;
-    sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-    closePinModal();
-    syncAdminUI();
-    showToast("Mode Admin aktif ✓");
-  } else {
-    showToast("PIN salah");
-  }
-});
+    const titleEl = document.createElement("h3");
+    titleEl.textContent = item.title || "Tanpa Judul";
 
-els.btnLogoutAdmin.addEventListener("click", () => {
-  state.isAdmin = false;
-  sessionStorage.removeItem(ADMIN_SESSION_KEY);
-  syncAdminUI();
-  showToast("Keluar dari Mode Admin");
-});
+    const bodyEl = document.createElement("p");
+    bodyEl.textContent = item.body || "";
 
-els.btnSaveKey.addEventListener("click", () => {
-  if (!state.isAdmin) return;
-  localStorage.setItem(ADMIN_KEY_STORAGE, els.adminApiKey.value.trim());
-  showToast("API Key Admin disimpan ✓");
-});
-
-els.btnClosePin.addEventListener("click", closePinModal);
-els.btnCancelPin.addEventListener("click", closePinModal);
-els.pinModal.addEventListener("click", (e) => {
-  if (e.target === els.pinModal) closePinModal();
-});
-
-// Composer Quick Racik & Kopas (Bisa dipakai User maupun Admin)
-els.quickAngle.addEventListener("change", (e) => {
-  const vals = Array.from(els.quickAngle.options).map((o) => o.value);
-  els.quickInput.value = applyPresetClause(els.quickInput.value, vals, e.target.value);
-});
-
-els.quickLighting.addEventListener("change", (e) => {
-  const vals = Array.from(els.quickLighting.options).map((o) => o.value);
-  els.quickInput.value = applyPresetClause(els.quickInput.value, vals, e.target.value);
-});
-
-els.btnQuickCopy.addEventListener("click", () => {
-  const text = els.quickInput.value.trim();
-  if (!text) {
-    showToast("Isi atau pilih racikan dulu");
-    return;
-  }
-  copyText(text);
-});
-
-// Filters & Search
-els.modePills.addEventListener("click", (e) => {
-  const pill = e.target.closest(".mode-pill");
-  if (!pill) return;
-  state.modeFilter = pill.dataset.mode;
-  document.querySelectorAll(".mode-pill").forEach((p) => p.classList.remove("active"));
-  pill.classList.add("active");
-  renderGrid();
-});
-
-els.categoryTabs.addEventListener("click", (e) => {
-  const chip = e.target.closest(".cat-chip");
-  if (!chip) return;
-  state.activeCategory = chip.dataset.category;
-  state.showSummary = state.activeCategory === "Semua" && !state.search.trim();
-  document.querySelectorAll(".cat-chip").forEach((c) => c.classList.remove("active"));
-  chip.classList.add("active");
-  renderSummary();
-  renderGrid();
-});
-
-els.searchInput.addEventListener("input", (e) => {
-  state.search = e.target.value;
-  state.showSummary = !state.search.trim() && state.activeCategory === "Semua";
-  renderSummary();
-  renderGrid();
-});
-
-// Card Actions
-els.promptGrid.addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  const card = btn.closest(".prompt-card");
-  const item = state.prompts.find((p) => p.id === card?.dataset.id);
-  if (!item) return;
-
-  const action = btn.dataset.action;
-  if (action === "copy") {
-    copyText(item.body);
-  } else if (action === "load") {
-    els.quickInput.value = item.body;
-    els.quickAngle.value = "";
-    els.quickLighting.value = "";
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    showToast("Dimasukkan ke Racik Cepat");
-  } else if (action === "edit") {
-    openPromptModal(item);
-  } else if (action === "delete") {
-    if (!state.isAdmin) {
-      showToast("Khusus Admin");
-      return;
-    }
-    state.prompts = state.prompts.filter((p) => p.id !== item.id);
-    savePrompts();
-    renderSummary();
-    renderGrid();
-    showToast("Prompt dihapus");
-  }
-});
-
-// Modal Form (Khusus Admin)
-els.modalAngle.addEventListener("change", (e) => {
-  const vals = Array.from(els.modalAngle.options).map((o) => o.value);
-  els.bodyTextarea.value = applyPresetClause(els.bodyTextarea.value, vals, e.target.value);
-});
-
-els.modalLighting.addEventListener("change", (e) => {
-  const vals = Array.from(els.modalLighting.options).map((o) => o.value);
-  els.bodyTextarea.value = applyPresetClause(els.bodyTextarea.value, vals, e.target.value);
-});
-
-els.btnPolishAi.addEventListener("click", polishWithAdminAI);
-
-els.form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (!state.isAdmin) {
-    showToast("Khusus Admin");
-    return;
-  }
-  const title = els.titleInput.value.trim();
-  const category = els.categorySelect.value;
-  const body = els.bodyTextarea.value.trim();
-  if (!title || !body) return;
-
-  const existingId = els.editId.value;
-  if (existingId) {
-    state.prompts = state.prompts.map((p) =>
-      p.id === existingId ? { ...p, title, category, body } : p
-    );
-    showToast("Prompt diperbarui ✓");
-  } else {
-    state.prompts.unshift({
-      id: `p-${Date.now()}`,
-      title,
-      category,
-      body
+    const btnCopy = document.createElement("button");
+    btnCopy.type = "button";
+    btnCopy.textContent = "Kopas";
+    btnCopy.addEventListener("click", () => {
+      copyToClipboard(item.body, `Disalin: ${item.title}`);
     });
-    showToast("Prompt ditambahkan ✓");
-  }
 
-  savePrompts();
-  renderSummary();
-  renderGrid();
-  closePromptModal();
-});
+    const btnUse = document.createElement("button");
+    btnUse.type = "button";
+    btnUse.textContent = "Racik";
+    btnUse.addEventListener("click", () => {
+      const input = $("quick-composer-input");
+      if (input) {
+        input.value = item.body || "";
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        input.focus();
+      }
+      showToast("Dimasukkan ke kotak racik");
+    });
 
-els.btnOpenAdd.addEventListener("click", () => openPromptModal());
-els.btnCloseModal.addEventListener("click", closePromptModal);
-els.btnCancelModal.addEventListener("click", closePromptModal);
-els.modal.addEventListener("click", (e) => {
-  if (e.target === els.modal) closePromptModal();
-});
+    card.append(catLabel, titleEl, bodyEl, btnCopy, btnUse);
 
-// Backup & Restore (Khusus Admin)
-els.btnBackup.addEventListener("click", () => {
-  if (!state.isAdmin) {
-    showToast("Khusus Admin");
-    return;
-  }
-  const blob = new Blob([JSON.stringify(state.prompts, null, 2)], {
-    type: "application/json"
+    if (state.isAdmin) {
+      const btnEdit = document.createElement("button");
+      btnEdit.type = "button";
+      btnEdit.textContent = "Edit";
+      btnEdit.addEventListener("click", () => openPromptModal(item));
+
+      const btnDelete = document.createElement("button");
+      btnDelete.type = "button";
+      btnDelete.textContent = "Hapus";
+      btnDelete.addEventListener("click", () => {
+        state.prompts = state.prompts.filter((p) => p.id !== item.id);
+        savePrompts();
+        renderPrompts();
+        showToast("Prompt dihapus");
+      });
+
+      card.append(btnEdit, btnDelete);
+    }
+
+    gridEl.appendChild(card);
   });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `prompt-app-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast("Backup JSON diunduh");
-});
+}
 
-els.btnRestore.addEventListener("click", () => {
-  if (!state.isAdmin) {
-    showToast("Khusus Admin");
-    return;
-  }
-  els.restoreFile.click();
-});
+function bindEvents() {
+  $("btn-admin-toggle")?.addEventListener("click", openPinModal);
+  $("nav-admin")?.addEventListener("click", openPinModal);
 
-els.restoreFile.addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
-  if (!file || !state.isAdmin) return;
-  try {
-    const data = JSON.parse(await file.text());
-    if (!Array.isArray(data)) throw new Error("Invalid");
-    state.prompts = data;
+  $("btn-logout-admin")?.addEventListener("click", () => {
+    setAdminMode(false);
+  });
+
+  $("btn-close-pin")?.addEventListener("click", closePinModal);
+  $("btn-cancel-pin")?.addEventListener("click", closePinModal);
+
+  $("pin-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const pinVal = ($("pin-input")?.value || "").trim();
+    if (pinVal === ADMIN_PIN) {
+      closePinModal();
+      setAdminMode(true);
+    } else {
+      showToast("PIN Admin salah");
+      if ($("pin-input")) {
+        $("pin-input").value = "";
+        $("pin-input").focus();
+      }
+    }
+  });
+
+  $("btn-save-key")?.addEventListener("click", () => {
+    const keyVal = ($("admin-api-key")?.value || "").trim();
+    localStorage.setItem(STORAGE_KEYS.apiKey, keyVal);
+    showToast(keyVal ? "API Key tersimpan lokal" : "API Key dikosongkan");
+  });
+
+  $("btn-open-add")?.addEventListener("click", () => openPromptModal(null));
+
+  $("btn-backup")?.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state.prompts, null, 2)], {
+      type: "application/json"
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "prompt-studio-backup.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Backup JSON diunduh");
+  });
+
+  $("btn-restore")?.addEventListener("click", () => {
+    $("restore-file")?.click();
+  });
+
+  $("restore-file")?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "[]"));
+        if (!Array.isArray(parsed)) throw new Error("Format tidak valid");
+        state.prompts = parsed;
+        savePrompts();
+        renderPrompts();
+        showToast("Data prompt berhasil dipulihkan");
+      } catch {
+        showToast("File backup tidak valid");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  $("btn-close-modal")?.addEventListener("click", closePromptModal);
+  $("btn-cancel-modal")?.addEventListener("click", closePromptModal);
+
+  $("prompt-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!state.isAdmin) return;
+
+    const editId = $("edit-id")?.value || "";
+    const title = ($("prompt-title")?.value || "").trim();
+    const category = $("prompt-category")?.value || "Karakter";
+    const angleVal = $("modal-angle")?.value || "";
+    const lightVal = $("modal-lighting")?.value || "";
+    const bgVal = $("modal-bg")?.value || "";
+    const rawBody = ($("prompt-body")?.value || "").trim();
+
+    if (!title || !rawBody) return;
+
+    const finalBody = buildComposedPrompt(rawBody, angleVal, lightVal, bgVal);
+
+    if (editId) {
+      state.prompts = state.prompts.map((item) =>
+        item.id === editId
+          ? {
+              ...item,
+              title,
+              category,
+              mode: category === "Video" ? "Video" : "Image",
+              body: finalBody
+            }
+          : item
+      );
+      showToast("Prompt diperbarui");
+    } else {
+      state.prompts.unshift({
+        id: `p-${Date.now()}`,
+        title,
+        category,
+        mode: category === "Video" ? "Video" : "Image",
+        body: finalBody
+      });
+      showToast("Prompt ditambahkan");
+    }
+
     savePrompts();
-    renderSummary();
-    renderGrid();
-    showToast("Data dipulihkan ✓");
-  } catch {
-    showToast("File backup tidak valid");
-  } finally {
-    e.target.value = "";
-  }
-});
+    renderPrompts();
+    closePromptModal();
+  });
 
-// Bottom Nav
-els.navHome.addEventListener("click", () => {
-  resetHome();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  showToast("Beranda");
-});
+  $("btn-polish-ai")?.addEventListener("click", () => {
+    const current = ($("prompt-body")?.value || "").trim();
+    const angleVal = $("modal-angle")?.value || "";
+    const lightVal = $("modal-lighting")?.value || "";
+    const bgVal = $("modal-bg")?.value || "";
+    $("prompt-body").value = buildComposedPrompt(current, angleVal, lightVal, bgVal);
+    showToast("Preset digabungkan ke isi prompt");
+  });
 
-els.navSearch.addEventListener("click", () => {
-  els.searchInput.scrollIntoView({ behavior: "smooth", block: "center" });
-  setTimeout(() => els.searchInput.focus(), 250);
-});
+  $("btn-quick-copy")?.addEventListener("click", () => {
+    const baseText = $("quick-composer-input")?.value || "";
+    const angleVal = $("quick-angle")?.value || "";
+    const lightVal = $("quick-lighting")?.value || "";
+    const bgVal = $("quick-bg")?.value || "";
+    const combined = buildComposedPrompt(baseText, angleVal, lightVal, bgVal);
+    copyToClipboard(combined, "Racikan prompt disalin");
+  });
 
-els.navCopyTop.addEventListener("click", () => {
-  const first = getFilteredPrompts()[0];
-  if (!first) {
-    showToast("Belum ada prompt");
-    return;
-  }
-  copyText(first.body);
-});
+  document.querySelectorAll(".mode-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".mode-pill").forEach((el) => el.classList.remove("active"));
+      btn.classList.add("active");
+      state.mode = btn.dataset.mode || "Semua";
+      renderPrompts();
+    });
+  });
 
-els.navAdmin.addEventListener("click", () => {
-  if (state.isAdmin) {
-    els.adminPanel.hidden = false;
-    els.adminPanel.scrollIntoView({ behavior: "smooth" });
-  } else {
-    openPinModal();
-  }
-});
+  document.querySelectorAll("#category-tabs .cat-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#category-tabs .cat-chip").forEach((el) => el.classList.remove("active"));
+      chip.classList.add("active");
+      state.category = chip.dataset.category || "Semua";
+      renderPrompts();
+    });
+  });
 
-// Init
-state.prompts = loadPrompts();
-state.isAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
-renderSummary();
-syncAdminUI();
+  $("search-input")?.addEventListener("input", (e) => {
+    state.search = e.target.value || "";
+    renderPrompts();
+  });
+
+  $("nav-home")?.addEventListener("click", () => {
+    document.querySelectorAll(".bottom-nav .nav-item").forEach((el) => el.classList.remove("active"));
+    $("nav-home")?.classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  $("nav-search")?.addEventListener("click", () => {
+    document.querySelectorAll(".bottom-nav .nav-item").forEach((el) => el.classList.remove("active"));
+    $("nav-search")?.classList.add("active");
+    const searchBox = $("search-input");
+    if (searchBox) {
+      searchBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => searchBox.focus(), 120);
+    }
+  });
+
+  $("nav-copy-top")?.addEventListener("click", () => {
+    const firstCardText = document.querySelector("#prompt-grid article p")?.textContent || "";
+    const composerText = $("quick-composer-input")?.value || "";
+    copyToClipboard(composerText || firstCardText, "Prompt teratas disalin");
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadState();
+  updateAdminUI();
+  bindEvents();
+  renderPrompts();
+});
