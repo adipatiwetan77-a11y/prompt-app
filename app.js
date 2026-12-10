@@ -20,8 +20,17 @@ const DEFAULT_PROMPTS = [
     type: "image",
     content: "Realistic portrait photography of a young Indonesian woman, natural skin texture with visible fine pores, soft natural window lighting, sharp focus on eyes, authentic candid expression, 85mm lens.",
     referencePrompt: "",
+    foto1Data: "",
+    foto1Url: "",
+    foto2Data: "",
+    foto2Url: "",
+    ai1Data: "",
+    ai1Url: "",
+    ai1Note: "",
+    ai2Data: "",
+    ai2Url: "",
+    ai2Note: "",
     note: "Hasil generate Gemini",
-    imageData: "",
     resultUrl: ""
   },
   {
@@ -31,8 +40,17 @@ const DEFAULT_PROMPTS = [
     type: "image",
     content: "Editorial fashion lookbook photo showcasing apparel drape and fabric weave clearly, clean neutral studio backdrop, balanced softbox lighting, true-to-life colors, crisp commercial detail.",
     referencePrompt: REF_PHOTO_TEMPLATE,
+    foto1Data: "",
+    foto1Url: "",
+    foto2Data: "",
+    foto2Url: "",
+    ai1Data: "",
+    ai1Url: "",
+    ai1Note: "",
+    ai2Data: "",
+    ai2Url: "",
+    ai2Note: "",
     note: "Hasil generate ChatGPT",
-    imageData: "",
     resultUrl: ""
   },
   {
@@ -42,8 +60,17 @@ const DEFAULT_PROMPTS = [
     type: "video",
     content: "Smooth slow push-in camera movement toward subject, natural subtle motion, consistent facial identity and outfit details, clean studio lighting, fluid 9:16 vertical framing.",
     referencePrompt: "",
+    foto1Data: "",
+    foto1Url: "",
+    foto2Data: "",
+    foto2Url: "",
+    ai1Data: "",
+    ai1Url: "",
+    ai1Note: "",
+    ai2Data: "",
+    ai2Url: "",
+    ai2Note: "",
     note: "Hasil generate Meta AI",
-    imageData: "",
     resultUrl: ""
   }
 ];
@@ -56,7 +83,12 @@ let state = {
   searchQuery: ""
 };
 
-let draftImageData = "";
+let draftMedia = {
+  foto1Data: "",
+  foto2Data: "",
+  ai1Data: "",
+  ai2Data: ""
+};
 
 // Elemen Utama
 const modeStatusText = document.getElementById("modeStatusText");
@@ -118,12 +150,39 @@ const promptContentInput = document.getElementById("promptContentInput");
 const fillFromComposerBtn = document.getElementById("fillFromComposerBtn");
 const promptRefInput = document.getElementById("promptRefInput");
 const fillRefTemplateBtn = document.getElementById("fillRefTemplateBtn");
+
+// Input Foto 1, Foto 2, AI 1 (Gemini), AI 2 (ChatGPT) & Link Klik
+const foto1FileInput = document.getElementById("foto1FileInput");
+const foto1StatusText = document.getElementById("foto1StatusText");
+const foto1PreviewWrap = document.getElementById("foto1PreviewWrap");
+const foto1PreviewImg = document.getElementById("foto1PreviewImg");
+const removeFoto1Btn = document.getElementById("removeFoto1Btn");
+const foto1LinkInput = document.getElementById("foto1LinkInput");
+
+const foto2FileInput = document.getElementById("foto2FileInput");
+const foto2StatusText = document.getElementById("foto2StatusText");
+const foto2PreviewWrap = document.getElementById("foto2PreviewWrap");
+const foto2PreviewImg = document.getElementById("foto2PreviewImg");
+const removeFoto2Btn = document.getElementById("removeFoto2Btn");
+const foto2LinkInput = document.getElementById("foto2LinkInput");
+
+const ai1FileInput = document.getElementById("ai1FileInput");
+const ai1StatusText = document.getElementById("ai1StatusText");
+const ai1PreviewWrap = document.getElementById("ai1PreviewWrap");
+const ai1PreviewImg = document.getElementById("ai1PreviewImg");
+const removeAi1Btn = document.getElementById("removeAi1Btn");
+const ai1LinkInput = document.getElementById("ai1LinkInput");
+const ai1NoteInput = document.getElementById("ai1NoteInput");
+
+const ai2FileInput = document.getElementById("ai2FileInput");
+const ai2StatusText = document.getElementById("ai2StatusText");
+const ai2PreviewWrap = document.getElementById("ai2PreviewWrap");
+const ai2PreviewImg = document.getElementById("ai2PreviewImg");
+const removeAi2Btn = document.getElementById("removeAi2Btn");
+const ai2LinkInput = document.getElementById("ai2LinkInput");
+const ai2NoteInput = document.getElementById("ai2NoteInput");
+
 const promptNoteInput = document.getElementById("promptNoteInput");
-const promptImageFileInput = document.getElementById("promptImageFileInput");
-const uploadStatusText = document.getElementById("uploadStatusText");
-const uploadPreviewWrap = document.getElementById("uploadPreviewWrap");
-const uploadPreviewImg = document.getElementById("uploadPreviewImg");
-const removeUploadedImageBtn = document.getElementById("removeUploadedImageBtn");
 const promptResultUrlInput = document.getElementById("promptResultUrlInput");
 
 // Modal Lihat Foto Utuh
@@ -203,7 +262,7 @@ function savePrompts() {
     updateStorageUsageUI();
     return true;
   } catch {
-    showToast("Penyimpanan penuh · hapus beberapa foto");
+    showToast("Penyimpanan penuh · hapus atau backup foto");
     return false;
   }
 }
@@ -225,13 +284,21 @@ function isSafeUrl(url = "") {
   }
 }
 
+function pickSafeUrl(...candidates) {
+  for (const raw of candidates) {
+    const clean = (raw || "").trim();
+    if (clean && isSafeUrl(clean)) return clean;
+  }
+  return "";
+}
+
 function estimateDataUrlKb(dataUrl = "") {
   const base64 = dataUrl.split(",")[1] || "";
   const bytes = Math.round((base64.length * 3) / 4);
   return Math.max(1, Math.round(bytes / 1024));
 }
 
-function compressImageFile(file, maxWidth = 900, quality = 0.78) {
+function compressImageFile(file, maxWidth = 760, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -262,19 +329,61 @@ function compressImageFile(file, maxWidth = 900, quality = 0.78) {
   });
 }
 
-function syncUploadPreviewUI() {
-  if (!uploadStatusText || !uploadPreviewWrap || !uploadPreviewImg) return;
-  if (draftImageData) {
-    const kb = estimateDataUrlKb(draftImageData);
-    uploadStatusText.textContent = `Foto terkompres siap disimpan (~${kb} KB)`;
-    uploadPreviewImg.src = draftImageData;
-    uploadPreviewWrap.style.display = "flex";
+function syncSingleSlotUI(dataUrl, statusEl, wrapEl, imgEl) {
+  if (!statusEl || !wrapEl || !imgEl) return;
+  if (dataUrl) {
+    const kb = estimateDataUrlKb(dataUrl);
+    statusEl.textContent = `Dikompres (~${kb} KB)`;
+    imgEl.src = dataUrl;
+    wrapEl.style.display = "flex";
   } else {
-    uploadStatusText.textContent = "Belum ada foto diunggah";
-    uploadPreviewImg.removeAttribute("src");
-    uploadPreviewWrap.style.display = "none";
+    statusEl.textContent = "Kosong";
+    imgEl.removeAttribute("src");
+    wrapEl.style.display = "none";
   }
 }
+
+function syncAllUploadPreviewsUI() {
+  syncSingleSlotUI(draftMedia.foto1Data, foto1StatusText, foto1PreviewWrap, foto1PreviewImg);
+  syncSingleSlotUI(draftMedia.foto2Data, foto2StatusText, foto2PreviewWrap, foto2PreviewImg);
+  syncSingleSlotUI(draftMedia.ai1Data, ai1StatusText, ai1PreviewWrap, ai1PreviewImg);
+  syncSingleSlotUI(draftMedia.ai2Data, ai2StatusText, ai2PreviewWrap, ai2PreviewImg);
+}
+
+function bindImageSlotInput(inputEl, statusEl, slotKey) {
+  inputEl?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (statusEl) statusEl.textContent = "Mengompres...";
+    try {
+      draftMedia[slotKey] = await compressImageFile(file, 760, 0.72);
+      syncAllUploadPreviewsUI();
+      showToast("Foto dikompres");
+    } catch {
+      draftMedia[slotKey] = "";
+      syncAllUploadPreviewsUI();
+      showToast("Gagal memproses foto");
+    }
+  });
+}
+
+function bindRemoveSlotBtn(btnEl, inputEl, slotKey) {
+  btnEl?.addEventListener("click", () => {
+    draftMedia[slotKey] = "";
+    if (inputEl) inputEl.value = "";
+    syncAllUploadPreviewsUI();
+  });
+}
+
+bindImageSlotInput(foto1FileInput, foto1StatusText, "foto1Data");
+bindImageSlotInput(foto2FileInput, foto2StatusText, "foto2Data");
+bindImageSlotInput(ai1FileInput, ai1StatusText, "ai1Data");
+bindImageSlotInput(ai2FileInput, ai2StatusText, "ai2Data");
+
+bindRemoveSlotBtn(removeFoto1Btn, foto1FileInput, "foto1Data");
+bindRemoveSlotBtn(removeFoto2Btn, foto2FileInput, "foto2Data");
+bindRemoveSlotBtn(removeAi1Btn, ai1FileInput, "ai1Data");
+bindRemoveSlotBtn(removeAi2Btn, ai2FileInput, "ai2Data");
 
 function composePromptText() {
   const idea = (composerIdeaInput?.value || "").trim();
@@ -381,7 +490,10 @@ function closePinModal() {
 
 function openPromptModal(existing = null) {
   if (!promptModalBackdrop || !state.isAdmin) return;
-  if (promptImageFileInput) promptImageFileInput.value = "";
+  if (foto1FileInput) foto1FileInput.value = "";
+  if (foto2FileInput) foto2FileInput.value = "";
+  if (ai1FileInput) ai1FileInput.value = "";
+  if (ai2FileInput) ai2FileInput.value = "";
 
   if (existing) {
     promptModalTitle.textContent = "Edit Prompt";
@@ -391,8 +503,19 @@ function openPromptModal(existing = null) {
     promptTypeInput.value = existing.type || "image";
     promptContentInput.value = existing.content || "";
     if (promptRefInput) promptRefInput.value = existing.referencePrompt || "";
+    draftMedia = {
+      foto1Data: existing.foto1Data || "",
+      foto2Data: existing.foto2Data || existing.imageData || "",
+      ai1Data: existing.ai1Data || "",
+      ai2Data: existing.ai2Data || ""
+    };
+    if (foto1LinkInput) foto1LinkInput.value = existing.foto1Url || "";
+    if (foto2LinkInput) foto2LinkInput.value = existing.foto2Url || "";
+    if (ai1LinkInput) ai1LinkInput.value = existing.ai1Url || "";
+    if (ai1NoteInput) ai1NoteInput.value = existing.ai1Note || "";
+    if (ai2LinkInput) ai2LinkInput.value = existing.ai2Url || "";
+    if (ai2NoteInput) ai2NoteInput.value = existing.ai2Note || "";
     if (promptNoteInput) promptNoteInput.value = existing.note || "";
-    draftImageData = existing.imageData || "";
     promptResultUrlInput.value = existing.resultUrl || "";
   } else {
     promptModalTitle.textContent = "Tambah Prompt";
@@ -402,12 +525,23 @@ function openPromptModal(existing = null) {
     promptTypeInput.value = state.selectedType === "video" ? "video" : "image";
     promptContentInput.value = (promptPreviewText?.innerText || "").trim();
     if (promptRefInput) promptRefInput.value = "";
+    draftMedia = {
+      foto1Data: "",
+      foto2Data: "",
+      ai1Data: "",
+      ai2Data: ""
+    };
+    if (foto1LinkInput) foto1LinkInput.value = "";
+    if (foto2LinkInput) foto2LinkInput.value = "";
+    if (ai1LinkInput) ai1LinkInput.value = "";
+    if (ai1NoteInput) ai1NoteInput.value = "";
+    if (ai2LinkInput) ai2LinkInput.value = "";
+    if (ai2NoteInput) ai2NoteInput.value = "";
     if (promptNoteInput) promptNoteInput.value = "";
-    draftImageData = "";
     promptResultUrlInput.value = "";
   }
 
-  syncUploadPreviewUI();
+  syncAllUploadPreviewsUI();
   promptModalBackdrop.classList.add("open");
   setTimeout(() => promptTitleInput?.focus(), 50);
 }
@@ -416,12 +550,12 @@ function closePromptModal() {
   promptModalBackdrop?.classList.remove("open");
 }
 
-function openMediaViewer(item) {
+function openMediaViewer(title, imageSrc) {
   if (!mediaViewerBackdrop || !mediaViewerImg || !mediaViewerTitle) return;
-  if (!item.imageData) return;
+  if (!imageSrc) return;
 
-  mediaViewerTitle.textContent = item.title || "Hasil Utuh";
-  mediaViewerImg.src = item.imageData;
+  mediaViewerTitle.textContent = title || "Hasil Utuh";
+  mediaViewerImg.src = imageSrc;
   mediaViewerBackdrop.classList.add("open");
 }
 
@@ -439,6 +573,8 @@ function getFilteredPrompts() {
       (item.title || "").toLowerCase().includes(q) ||
       (item.content || "").toLowerCase().includes(q) ||
       (item.referencePrompt || "").toLowerCase().includes(q) ||
+      (item.ai1Note || "").toLowerCase().includes(q) ||
+      (item.ai2Note || "").toLowerCase().includes(q) ||
       (item.note || "").toLowerCase().includes(q) ||
       FIXED_NOTE.toLowerCase().includes(q) ||
       (item.category || "").toLowerCase().includes(q);
@@ -463,6 +599,22 @@ function renderSummary() {
   }).join("");
 }
 
+function renderCompressedPhotoThumb(src, label, title, targetUrl, slotAction) {
+  if (!src) return "";
+  if (targetUrl) {
+    return `
+      <a class="result-thumb-box" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Buka link ${escapeHtml(label)} - ${escapeHtml(title)}">
+        <img src="${escapeHtml(src)}" alt="${escapeHtml(label)} - ${escapeHtml(title)}" loading="lazy" />
+      </a>
+    `;
+  }
+  return `
+    <div class="result-thumb-box" data-action="${escapeHtml(slotAction)}">
+      <img src="${escapeHtml(src)}" alt="${escapeHtml(label)} - ${escapeHtml(title)}" loading="lazy" />
+    </div>
+  `;
+}
+
 function renderPromptList() {
   if (!promptList) return;
   const list = getFilteredPrompts();
@@ -480,24 +632,76 @@ function renderPromptList() {
   promptList.innerHTML = list
     .map((item) => {
       const typeLabel = item.type === "video" ? "Video" : "Image";
-      const safeUrl = isSafeUrl(item.resultUrl) ? item.resultUrl.trim() : "";
-      const refText = (item.referencePrompt || "").trim();
+      const defaultUrl = pickSafeUrl(item.resultUrl);
+      const foto1Url = pickSafeUrl(item.foto1Url, defaultUrl);
+      const foto2Url = pickSafeUrl(item.foto2Url, defaultUrl);
+      const ai1Url = pickSafeUrl(item.ai1Url, defaultUrl);
+      const ai2Url = pickSafeUrl(item.ai2Url, defaultUrl);
 
-      let mediaBlock = "";
-      if (item.imageData) {
-        if (safeUrl) {
-          mediaBlock = `
-            <a class="result-thumb-box" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Buka hasil ${escapeHtml(item.title)}">
-              <img src="${escapeHtml(item.imageData)}" alt="${escapeHtml(item.title)}" loading="lazy" />
-            </a>
-          `;
-        } else {
-          mediaBlock = `
-            <div class="result-thumb-box" data-action="view-full" data-id="${escapeHtml(item.id)}">
-              <img src="${escapeHtml(item.imageData)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+      const refText = (item.referencePrompt || "").trim();
+      const foto1 = item.foto1Data || "";
+      const foto2 = item.foto2Data || item.imageData || "";
+      const ai1 = item.ai1Data || "";
+      const ai2 = item.ai2Data || "";
+
+      let inputRefsBlock = "";
+      if (foto1 || foto2) {
+        inputRefsBlock = `
+          <div class="compare-strip">
+            ${
+              foto1
+                ? `<div class="compare-tile">
+                    <span class="compare-label">Foto 1 · Master</span>
+                    ${renderCompressedPhotoThumb(foto1, "Foto 1 Master", item.title, foto1Url, "view-foto1")}
+                  </div>`
+                : ""
+            }
+            ${
+              foto2
+                ? `<div class="compare-tile">
+                    <span class="compare-label">Foto 2 · Referensi</span>
+                    ${renderCompressedPhotoThumb(foto2, "Foto 2 Referensi", item.title, foto2Url, "view-foto2")}
+                  </div>`
+                : ""
+            }
+          </div>
+        `;
+      }
+
+      let aiResultsBlock = "";
+      if (ai1 || ai2) {
+        const ai1Caption = (item.ai1Note || "").trim()
+          ? `<p class="compare-caption">${escapeHtml(item.ai1Note.trim())}</p>`
+          : "";
+        const ai2Caption = (item.ai2Note || "").trim()
+          ? `<p class="compare-caption">${escapeHtml(item.ai2Note.trim())}</p>`
+          : "";
+
+        aiResultsBlock = `
+          <div class="ai-compare-box">
+            <div class="ai-compare-title">Hasil dari Prompt &amp; Referensi yang Sama (Bisa Berbeda per AI)</div>
+            <div class="compare-strip">
+              ${
+                ai1
+                  ? `<div class="compare-tile">
+                      <span class="compare-label">Hasil Gemini</span>
+                      ${renderCompressedPhotoThumb(ai1, "Hasil Gemini", item.title, ai1Url, "view-ai1")}
+                      ${ai1Caption}
+                    </div>`
+                  : ""
+              }
+              ${
+                ai2
+                  ? `<div class="compare-tile">
+                      <span class="compare-label">Hasil ChatGPT</span>
+                      ${renderCompressedPhotoThumb(ai2, "Hasil ChatGPT", item.title, ai2Url, "view-ai2")}
+                      ${ai2Caption}
+                    </div>`
+                  : ""
+              }
             </div>
-          `;
-        }
+          </div>
+        `;
       }
 
       const refBlock = refText
@@ -532,9 +736,10 @@ function renderPromptList() {
             ${escapeHtml(item.category)} · ${escapeHtml(typeLabel)}
           </div>
           <h3>${escapeHtml(item.title)}</h3>
-          ${mediaBlock}
+          ${inputRefsBlock}
           <p>${escapeHtml(item.content)}</p>
           ${refBlock}
+          ${aiResultsBlock}
           ${noteBlock}
           <div class="card-actions">
             <button type="button" data-action="copy" data-id="${escapeHtml(item.id)}">Kopas ${escapeHtml(typeLabel)}</button>
@@ -606,32 +811,6 @@ async function polishPromptWithGemini() {
     polishPromptBtn.textContent = prevBtnText;
   }
 }
-
-// Event Listeners Unggah & Kompres Foto
-promptImageFileInput?.addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-
-  if (uploadStatusText) {
-    uploadStatusText.textContent = "Mengompres foto...";
-  }
-
-  try {
-    draftImageData = await compressImageFile(file, 900, 0.78);
-    syncUploadPreviewUI();
-    showToast("Foto dikompres");
-  } catch {
-    draftImageData = "";
-    syncUploadPreviewUI();
-    showToast("Gagal memproses foto");
-  }
-});
-
-removeUploadedImageBtn?.addEventListener("click", () => {
-  draftImageData = "";
-  if (promptImageFileInput) promptImageFileInput.value = "";
-  syncUploadPreviewUI();
-});
 
 // Event Tombol Bantu di Form Modal
 fillFromComposerBtn?.addEventListener("click", () => {
@@ -716,7 +895,8 @@ promptList?.addEventListener("click", async (e) => {
   const trigger = e.target.closest("[data-action]");
   if (!trigger) return;
   const action = trigger.dataset.action;
-  const id = trigger.dataset.id;
+  const cardEl = trigger.closest("article");
+  const id = trigger.dataset.id || cardEl?.dataset.id;
   const item = state.prompts.find((p) => p.id === id);
   if (!item) return;
 
@@ -731,8 +911,14 @@ promptList?.addEventListener("click", async (e) => {
     saveComposerDraft();
     window.scrollTo({ top: 0, behavior: "smooth" });
     showToast("Dimasukkan ke racikan");
-  } else if (action === "view-full") {
-    openMediaViewer(item);
+  } else if (action === "view-foto1") {
+    openMediaViewer(`${item.title} · Foto 1 (Master)`, item.foto1Data || "");
+  } else if (action === "view-foto2") {
+    openMediaViewer(`${item.title} · Foto 2 (Referensi)`, item.foto2Data || item.imageData || "");
+  } else if (action === "view-ai1") {
+    openMediaViewer(`${item.title} · Hasil Gemini`, item.ai1Data || "");
+  } else if (action === "view-ai2") {
+    openMediaViewer(`${item.title} · Hasil ChatGPT`, item.ai2Data || "");
   } else if (action === "edit" && state.isAdmin) {
     openPromptModal(item);
   } else if (action === "delete" && state.isAdmin) {
@@ -814,37 +1000,61 @@ promptForm?.addEventListener("submit", (e) => {
   const type = promptTypeInput?.value === "video" ? "video" : "image";
   const content = (promptContentInput?.value || "").trim();
   const referencePrompt = (promptRefInput?.value || "").trim();
-  const note = (promptNoteInput?.value || "").trim();
-  const rawUrl = (promptResultUrlInput?.value || "").trim();
-  const resultUrl = rawUrl && isSafeUrl(rawUrl) ? rawUrl : "";
 
-  if (rawUrl && !resultUrl) {
+  const rawFoto1Url = (foto1LinkInput?.value || "").trim();
+  const rawFoto2Url = (foto2LinkInput?.value || "").trim();
+  const rawAi1Url = (ai1LinkInput?.value || "").trim();
+  const rawAi2Url = (ai2LinkInput?.value || "").trim();
+  const rawDefaultUrl = (promptResultUrlInput?.value || "").trim();
+
+  const allRawUrls = [rawFoto1Url, rawFoto2Url, rawAi1Url, rawAi2Url, rawDefaultUrl].filter(Boolean);
+  if (allRawUrls.some((u) => !isSafeUrl(u))) {
     showToast("Link harus diawali http:// atau https://");
     return;
   }
 
+  const foto1Url = isSafeUrl(rawFoto1Url) ? rawFoto1Url : "";
+  const foto2Url = isSafeUrl(rawFoto2Url) ? rawFoto2Url : "";
+  const ai1Url = isSafeUrl(rawAi1Url) ? rawAi1Url : "";
+  const ai2Url = isSafeUrl(rawAi2Url) ? rawAi2Url : "";
+  const resultUrl = isSafeUrl(rawDefaultUrl) ? rawDefaultUrl : "";
+
+  const ai1Note = (ai1NoteInput?.value || "").trim();
+  const ai2Note = (ai2NoteInput?.value || "").trim();
+  const note = (promptNoteInput?.value || "").trim();
+
   if (!title || !content) return;
 
+  const payload = {
+    title,
+    category,
+    type,
+    content,
+    referencePrompt,
+    foto1Data: draftMedia.foto1Data,
+    foto1Url,
+    foto2Data: draftMedia.foto2Data,
+    foto2Url,
+    imageData: draftMedia.foto2Data,
+    ai1Data: draftMedia.ai1Data,
+    ai1Url,
+    ai1Note,
+    ai2Data: draftMedia.ai2Data,
+    ai2Url,
+    ai2Note,
+    note,
+    resultUrl
+  };
+
   if (id) {
-    state.prompts = state.prompts.map((p) =>
-      p.id === id
-        ? { ...p, title, category, type, content, referencePrompt, note, imageData: draftImageData, resultUrl }
-        : p
-    );
+    state.prompts = state.prompts.map((p) => (p.id === id ? { ...p, ...payload } : p));
     if (savePrompts()) {
       showToast("Prompt diperbarui");
     }
   } else {
     state.prompts.unshift({
       id: "p-" + Date.now(),
-      title,
-      category,
-      type,
-      content,
-      referencePrompt,
-      note,
-      imageData: draftImageData,
-      resultUrl
+      ...payload
     });
     if (savePrompts()) {
       showToast("Prompt ditambahkan");
@@ -891,8 +1101,23 @@ importFileInput?.addEventListener("change", (e) => {
           type: item.type === "video" ? "video" : "image",
           content: String(item.content),
           referencePrompt: typeof item.referencePrompt === "string" ? item.referencePrompt : "",
-          note: typeof item.note === "string" ? item.note : "",
+          foto1Data: typeof item.foto1Data === "string" ? item.foto1Data : "",
+          foto1Url: typeof item.foto1Url === "string" && isSafeUrl(item.foto1Url) ? item.foto1Url : "",
+          foto2Data:
+            typeof item.foto2Data === "string"
+              ? item.foto2Data
+              : typeof item.imageData === "string"
+              ? item.imageData
+              : "",
+          foto2Url: typeof item.foto2Url === "string" && isSafeUrl(item.foto2Url) ? item.foto2Url : "",
           imageData: typeof item.imageData === "string" ? item.imageData : "",
+          ai1Data: typeof item.ai1Data === "string" ? item.ai1Data : "",
+          ai1Url: typeof item.ai1Url === "string" && isSafeUrl(item.ai1Url) ? item.ai1Url : "",
+          ai1Note: typeof item.ai1Note === "string" ? item.ai1Note : "",
+          ai2Data: typeof item.ai2Data === "string" ? item.ai2Data : "",
+          ai2Url: typeof item.ai2Url === "string" && isSafeUrl(item.ai2Url) ? item.ai2Url : "",
+          ai2Note: typeof item.ai2Note === "string" ? item.ai2Note : "",
+          note: typeof item.note === "string" ? item.note : "",
           resultUrl: typeof item.resultUrl === "string" && isSafeUrl(item.resultUrl) ? item.resultUrl : ""
         }));
       savePrompts();
