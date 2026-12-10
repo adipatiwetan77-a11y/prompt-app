@@ -153,6 +153,7 @@ button:disabled {
 /* Tombol & Chip */
 .btn-soft,
 .btn-dark,
+.link-btn,
 .mini-btn,
 .close-btn,
 .mode-pill,
@@ -161,6 +162,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
   border-radius: var(--radius-sm);
   font-size: 12.5px;
   font-weight: 700;
@@ -206,6 +208,7 @@ button:disabled {
 }
 
 .btn-dark,
+.link-btn,
 .composer-presets > button,
 .prompt-grid button:first-of-type,
 .mode-pill.active,
@@ -217,6 +220,7 @@ button:disabled {
 }
 
 .btn-dark:hover,
+.link-btn:hover,
 .composer-presets > button:hover,
 .prompt-grid button:first-of-type:hover {
   background: linear-gradient(180deg, #3da4ff 0%, #0a6fe6 100%);
@@ -230,12 +234,6 @@ button:disabled {
 .cat-chip:active,
 .prompt-grid button:active {
   transform: scale(0.97);
-}
-
-.prompt-grid button {
-  padding: 7px 14px;
-  margin-right: 8px;
-  margin-top: 4px;
 }
 
 /* Panel Admin */
@@ -290,6 +288,8 @@ select,
 input[type="search"],
 input[type="text"],
 input[type="password"],
+input[type="url"],
+input[type="file"],
 .search-box {
   appearance: none;
   -webkit-appearance: none;
@@ -322,6 +322,30 @@ textarea,
 .composer-textarea {
   resize: vertical;
   min-height: 82px;
+}
+
+.upload-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.upload-preview-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(5, 8, 18, 0.8);
+  border: 1px solid var(--border-subtle);
+}
+
+.upload-preview-wrap img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #04060d;
 }
 
 /* Hero & Composer Depan (Home) */
@@ -555,10 +579,33 @@ textarea,
   animation: spinBorder 4.5s linear infinite;
 }
 
+.card-meta {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #7cc4ff;
+}
+
 .prompt-grid h3 {
-  margin: 6px 0 6px;
+  margin: 6px 0 8px;
   font-size: 16px;
   font-weight: 800;
+}
+
+.result-thumb-box {
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(5, 8, 18, 0.85);
+  border: 1px solid var(--border-subtle);
+  padding: 6px;
+  cursor: pointer;
+}
+
+.result-thumb-box img {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 6px;
 }
 
 .prompt-grid p {
@@ -567,6 +614,12 @@ textarea,
   color: #cbd5e1;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 @media (min-width: 600px) {
@@ -671,6 +724,22 @@ textarea,
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.media-viewer-body {
+  background: rgba(5, 8, 18, 0.88);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.media-viewer-body img {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  border-radius: 8px;
 }
 
 .two-col {
