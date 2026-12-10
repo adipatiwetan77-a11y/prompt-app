@@ -7,6 +7,10 @@ const STORAGE_KEYS = {
 
 const ADMIN_PIN = "12345678";
 const CATEGORIES = ["Karakter", "Fashion & Produk", "Pose & Angle", "Latar & Cahaya"];
+const FIXED_NOTE =
+  "Hasil tiap AI bisa bervariasi, gunakan referensi karakter master / wajah konsisten agar hasilnya makin mirip.";
+const REF_PHOTO_TEMPLATE =
+  "Gunakan Foto 1 sebagai subjek/wajah master yang konsisten, dan salin hanya bajunya saja dari Foto 2 (potongan, warna, dan detail kain) tanpa mengubah identitas wajah/tubuh Foto 1.";
 
 const DEFAULT_PROMPTS = [
   {
@@ -15,6 +19,8 @@ const DEFAULT_PROMPTS = [
     category: "Karakter",
     type: "image",
     content: "Realistic portrait photography of a young Indonesian woman, natural skin texture with visible fine pores, soft natural window lighting, sharp focus on eyes, authentic candid expression, 85mm lens.",
+    referencePrompt: "",
+    note: "Hasil generate Gemini",
     imageData: "",
     resultUrl: ""
   },
@@ -24,6 +30,8 @@ const DEFAULT_PROMPTS = [
     category: "Fashion & Produk",
     type: "image",
     content: "Editorial fashion lookbook photo showcasing apparel drape and fabric weave clearly, clean neutral studio backdrop, balanced softbox lighting, true-to-life colors, crisp commercial detail.",
+    referencePrompt: REF_PHOTO_TEMPLATE,
+    note: "Hasil generate ChatGPT",
     imageData: "",
     resultUrl: ""
   },
@@ -33,6 +41,8 @@ const DEFAULT_PROMPTS = [
     category: "Pose & Angle",
     type: "video",
     content: "Smooth slow push-in camera movement toward subject, natural subtle motion, consistent facial identity and outfit details, clean studio lighting, fluid 9:16 vertical framing.",
+    referencePrompt: "",
+    note: "Hasil generate Meta AI",
     imageData: "",
     resultUrl: ""
   }
@@ -55,6 +65,7 @@ const adminToggleBtn = document.getElementById("adminToggleBtn");
 const adminPanel = document.getElementById("adminPanel");
 const lockAdminBtn = document.getElementById("lockAdminBtn");
 const geminiApiKeyInput = document.getElementById("geminiApiKeyInput");
+const storageUsageText = document.getElementById("storageUsageText");
 const saveApiKeyBtn = document.getElementById("saveApiKeyBtn");
 const openAddPromptBtn = document.getElementById("openAddPromptBtn");
 const exportDataBtn = document.getElementById("exportDataBtn");
@@ -66,6 +77,8 @@ const composerIdeaInput = document.getElementById("composerIdeaInput");
 const angleSelect = document.getElementById("angleSelect");
 const lightingSelect = document.getElementById("lightingSelect");
 const backgroundSelect = document.getElementById("backgroundSelect");
+const photoRefPresetSelect = document.getElementById("photoRefPresetSelect");
+const composerRefDetailInput = document.getElementById("composerRefDetailInput");
 const polishPromptBtn = document.getElementById("polishPromptBtn");
 const promptPreviewText = document.getElementById("promptPreviewText");
 const copyPreviewBtn = document.getElementById("copyPreviewBtn");
@@ -102,6 +115,10 @@ const promptTitleInput = document.getElementById("promptTitleInput");
 const promptCategoryInput = document.getElementById("promptCategoryInput");
 const promptTypeInput = document.getElementById("promptTypeInput");
 const promptContentInput = document.getElementById("promptContentInput");
+const fillFromComposerBtn = document.getElementById("fillFromComposerBtn");
+const promptRefInput = document.getElementById("promptRefInput");
+const fillRefTemplateBtn = document.getElementById("fillRefTemplateBtn");
+const promptNoteInput = document.getElementById("promptNoteInput");
 const promptImageFileInput = document.getElementById("promptImageFileInput");
 const uploadStatusText = document.getElementById("uploadStatusText");
 const uploadPreviewWrap = document.getElementById("uploadPreviewWrap");
@@ -130,7 +147,7 @@ function showToast(message = "Disalin") {
   }, 1800);
 }
 
-async function copyToClipboard(text) {
+async function copyToClipboard(text, toastMsg = "Disalin") {
   const clean = (text || "").trim();
   if (!clean) {
     showToast("Teks masih kosong");
@@ -138,7 +155,7 @@ async function copyToClipboard(text) {
   }
   try {
     await navigator.clipboard.writeText(clean);
-    showToast("Disalin");
+    showToast(toastMsg);
     return true;
   } catch {
     const temp = document.createElement("textarea");
@@ -149,8 +166,20 @@ async function copyToClipboard(text) {
     temp.select();
     const ok = document.execCommand("copy");
     temp.remove();
-    showToast(ok ? "Disalin" : "Gagal menyalin");
+    showToast(ok ? toastMsg : "Gagal menyalin");
     return ok;
+  }
+}
+
+function updateStorageUsageUI() {
+  if (!storageUsageText) return;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PROMPTS) || "[]";
+    const kb = Math.max(1, Math.round(new Blob([raw]).size / 1024));
+    const mb = (kb / 1024).toFixed(2);
+    storageUsageText.textContent = `Penyimpanan lokal prompt: ${kb} KB (${mb} MB / ~5 MB)`;
+  } catch {
+    storageUsageText.textContent = "Penyimpanan lokal: tidak terbaca";
   }
 }
 
@@ -171,6 +200,7 @@ function loadPrompts() {
 function savePrompts() {
   try {
     localStorage.setItem(STORAGE_KEYS.PROMPTS, JSON.stringify(state.prompts));
+    updateStorageUsageUI();
     return true;
   } catch {
     showToast("Penyimpanan penuh · hapus beberapa foto");
@@ -251,6 +281,8 @@ function composePromptText() {
   const angle = (angleSelect?.value || "").trim();
   const lighting = (lightingSelect?.value || "").trim();
   const background = (backgroundSelect?.value || "").trim();
+  const refPreset = (photoRefPresetSelect?.value || "").trim();
+  const refDetail = (composerRefDetailInput?.value || "").trim();
   const typeTag =
     state.selectedType === "video"
       ? "smooth vertical 9:16 video motion, consistent subject and lighting"
@@ -258,7 +290,7 @@ function composePromptText() {
       ? "high-detail photograph, natural texture, sharp focus"
       : "";
 
-  const segments = [idea, angle, lighting, background, typeTag].filter(Boolean);
+  const segments = [idea, angle, lighting, background, refPreset, refDetail, typeTag].filter(Boolean);
   return segments.join(", ");
 }
 
@@ -270,6 +302,8 @@ function saveComposerDraft() {
       angle: angleSelect?.value || "",
       lighting: lightingSelect?.value || "",
       background: backgroundSelect?.value || "",
+      refPreset: photoRefPresetSelect?.value || "",
+      refDetail: composerRefDetailInput?.value || "",
       preview: promptPreviewText?.innerText || ""
     })
   );
@@ -284,6 +318,8 @@ function loadComposerDraft() {
     if (angleSelect && typeof d.angle === "string") angleSelect.value = d.angle;
     if (lightingSelect && typeof d.lighting === "string") lightingSelect.value = d.lighting;
     if (backgroundSelect && typeof d.background === "string") backgroundSelect.value = d.background;
+    if (photoRefPresetSelect && typeof d.refPreset === "string") photoRefPresetSelect.value = d.refPreset;
+    if (composerRefDetailInput && typeof d.refDetail === "string") composerRefDetailInput.value = d.refDetail;
     if (promptPreviewText && typeof d.preview === "string" && d.preview.trim()) {
       promptPreviewText.textContent = d.preview;
     } else if (promptPreviewText) {
@@ -327,6 +363,7 @@ function syncAdminUI() {
   if (geminiApiKeyInput) {
     geminiApiKeyInput.value = localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || "";
   }
+  updateStorageUsageUI();
   renderSummary();
   renderPromptList();
 }
@@ -353,6 +390,8 @@ function openPromptModal(existing = null) {
     promptCategoryInput.value = existing.category || CATEGORIES[0];
     promptTypeInput.value = existing.type || "image";
     promptContentInput.value = existing.content || "";
+    if (promptRefInput) promptRefInput.value = existing.referencePrompt || "";
+    if (promptNoteInput) promptNoteInput.value = existing.note || "";
     draftImageData = existing.imageData || "";
     promptResultUrlInput.value = existing.resultUrl || "";
   } else {
@@ -362,6 +401,8 @@ function openPromptModal(existing = null) {
     promptCategoryInput.value = CATEGORIES[0];
     promptTypeInput.value = state.selectedType === "video" ? "video" : "image";
     promptContentInput.value = (promptPreviewText?.innerText || "").trim();
+    if (promptRefInput) promptRefInput.value = "";
+    if (promptNoteInput) promptNoteInput.value = "";
     draftImageData = "";
     promptResultUrlInput.value = "";
   }
@@ -397,6 +438,9 @@ function getFilteredPrompts() {
       !q ||
       (item.title || "").toLowerCase().includes(q) ||
       (item.content || "").toLowerCase().includes(q) ||
+      (item.referencePrompt || "").toLowerCase().includes(q) ||
+      (item.note || "").toLowerCase().includes(q) ||
+      FIXED_NOTE.toLowerCase().includes(q) ||
       (item.category || "").toLowerCase().includes(q);
     return matchType && matchCategory && matchQuery;
   });
@@ -437,6 +481,7 @@ function renderPromptList() {
     .map((item) => {
       const typeLabel = item.type === "video" ? "Video" : "Image";
       const safeUrl = isSafeUrl(item.resultUrl) ? item.resultUrl.trim() : "";
+      const refText = (item.referencePrompt || "").trim();
 
       let mediaBlock = "";
       if (item.imageData) {
@@ -455,6 +500,25 @@ function renderPromptList() {
         }
       }
 
+      const refBlock = refText
+        ? `<div class="card-ref"><strong>Prompt Referensi:</strong> ${escapeHtml(refText)}</div>`
+        : "";
+
+      const refCopyButton = refText
+        ? `<button type="button" data-action="copy-ref" data-id="${escapeHtml(item.id)}">Kopas Referensi</button>`
+        : "";
+
+      const customNoteHtml = (item.note || "").trim()
+        ? `<div class="card-note-custom"><strong>Keterangan:</strong> ${escapeHtml(item.note.trim())}</div>`
+        : "";
+
+      const noteBlock = `
+        <div class="card-note">
+          ${customNoteHtml}
+          <div class="card-note-fixed"><strong>Catatan:</strong> ${escapeHtml(FIXED_NOTE)}</div>
+        </div>
+      `;
+
       const adminButtons = state.isAdmin
         ? `
           <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}">Edit</button>
@@ -470,8 +534,11 @@ function renderPromptList() {
           <h3>${escapeHtml(item.title)}</h3>
           ${mediaBlock}
           <p>${escapeHtml(item.content)}</p>
+          ${refBlock}
+          ${noteBlock}
           <div class="card-actions">
-            <button type="button" data-action="copy" data-id="${escapeHtml(item.id)}">Kopas</button>
+            <button type="button" data-action="copy" data-id="${escapeHtml(item.id)}">Kopas ${escapeHtml(typeLabel)}</button>
+            ${refCopyButton}
             <button type="button" data-action="use" data-id="${escapeHtml(item.id)}">Pakai ke Racikan</button>
             ${adminButtons}
           </div>
@@ -566,11 +633,32 @@ removeUploadedImageBtn?.addEventListener("click", () => {
   syncUploadPreviewUI();
 });
 
+// Event Tombol Bantu di Form Modal
+fillFromComposerBtn?.addEventListener("click", () => {
+  const composed = (promptPreviewText?.innerText || "").trim() || composePromptText();
+  if (!composed) {
+    showToast("Racikan masih kosong");
+    return;
+  }
+  if (promptContentInput) {
+    promptContentInput.value = composed;
+    showToast("Diambil dari racikan");
+  }
+});
+
+fillRefTemplateBtn?.addEventListener("click", () => {
+  if (!promptRefInput) return;
+  promptRefInput.value = REF_PHOTO_TEMPLATE;
+  showToast("Template Foto 1 & 2 diisi");
+});
+
 // Event Listeners Composer & Pratinjau
 composerIdeaInput?.addEventListener("input", updatePreviewFromComposer);
 angleSelect?.addEventListener("change", updatePreviewFromComposer);
 lightingSelect?.addEventListener("change", updatePreviewFromComposer);
 backgroundSelect?.addEventListener("change", updatePreviewFromComposer);
+photoRefPresetSelect?.addEventListener("change", updatePreviewFromComposer);
+composerRefDetailInput?.addEventListener("input", updatePreviewFromComposer);
 polishPromptBtn?.addEventListener("click", polishPromptWithGemini);
 
 promptPreviewText?.addEventListener("input", saveComposerDraft);
@@ -580,6 +668,8 @@ clearPreviewBtn?.addEventListener("click", () => {
   if (angleSelect) angleSelect.value = "";
   if (lightingSelect) lightingSelect.value = "";
   if (backgroundSelect) backgroundSelect.value = "";
+  if (photoRefPresetSelect) photoRefPresetSelect.value = "";
+  if (composerRefDetailInput) composerRefDetailInput.value = "";
   if (promptPreviewText) promptPreviewText.textContent = "";
   saveComposerDraft();
   showToast("Pratinjau dibersihkan");
@@ -587,7 +677,13 @@ clearPreviewBtn?.addEventListener("click", () => {
 
 copyPreviewBtn?.addEventListener("click", async () => {
   const text = (promptPreviewText?.innerText || "").trim() || composePromptText();
-  await copyToClipboard(text);
+  const modeLabel =
+    state.selectedType === "video"
+      ? "Disalin (Video)"
+      : state.selectedType === "image"
+      ? "Disalin (Image)"
+      : "Disalin";
+  await copyToClipboard(text, modeLabel);
 });
 
 // Event Listeners Tipe & Kategori & Pencarian
@@ -625,7 +721,10 @@ promptList?.addEventListener("click", async (e) => {
   if (!item) return;
 
   if (action === "copy") {
-    await copyToClipboard(item.content);
+    const label = item.type === "video" ? "Disalin (Video)" : "Disalin (Image)";
+    await copyToClipboard(item.content, label);
+  } else if (action === "copy-ref") {
+    await copyToClipboard(item.referencePrompt || "", "Disalin (Referensi)");
   } else if (action === "use") {
     if (composerIdeaInput) composerIdeaInput.value = item.content;
     if (promptPreviewText) promptPreviewText.textContent = composePromptText();
@@ -714,6 +813,8 @@ promptForm?.addEventListener("submit", (e) => {
   const category = promptCategoryInput?.value || CATEGORIES[0];
   const type = promptTypeInput?.value === "video" ? "video" : "image";
   const content = (promptContentInput?.value || "").trim();
+  const referencePrompt = (promptRefInput?.value || "").trim();
+  const note = (promptNoteInput?.value || "").trim();
   const rawUrl = (promptResultUrlInput?.value || "").trim();
   const resultUrl = rawUrl && isSafeUrl(rawUrl) ? rawUrl : "";
 
@@ -727,7 +828,7 @@ promptForm?.addEventListener("submit", (e) => {
   if (id) {
     state.prompts = state.prompts.map((p) =>
       p.id === id
-        ? { ...p, title, category, type, content, imageData: draftImageData, resultUrl }
+        ? { ...p, title, category, type, content, referencePrompt, note, imageData: draftImageData, resultUrl }
         : p
     );
     if (savePrompts()) {
@@ -740,6 +841,8 @@ promptForm?.addEventListener("submit", (e) => {
       category,
       type,
       content,
+      referencePrompt,
+      note,
       imageData: draftImageData,
       resultUrl
     });
@@ -787,6 +890,8 @@ importFileInput?.addEventListener("change", (e) => {
           category: CATEGORIES.includes(item.category) ? item.category : CATEGORIES[0],
           type: item.type === "video" ? "video" : "image",
           content: String(item.content),
+          referencePrompt: typeof item.referencePrompt === "string" ? item.referencePrompt : "",
+          note: typeof item.note === "string" ? item.note : "",
           imageData: typeof item.imageData === "string" ? item.imageData : "",
           resultUrl: typeof item.resultUrl === "string" && isSafeUrl(item.resultUrl) ? item.resultUrl : ""
         }));
