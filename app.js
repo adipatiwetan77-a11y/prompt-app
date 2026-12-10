@@ -78,7 +78,8 @@ let state = {
   isAdmin: false,
   selectedType: "all",
   selectedCategory: "Semua",
-  searchQuery: ""
+  searchQuery: "",
+  expandedIds: {}
 };
 
 let draftMedia = {
@@ -369,6 +370,22 @@ bindRemoveSlotBtn(removeFoto2Btn, foto2FileInput, "foto2Data");
 bindRemoveSlotBtn(removeAi1Btn, ai1FileInput, "ai1Data");
 bindRemoveSlotBtn(removeAi2Btn, ai2FileInput, "ai2Data");
 
+function isCardExpanded(id) {
+  return Boolean(state.expandedIds && state.expandedIds[id]);
+}
+
+function shouldTruncateText(text = "", maxChars = 150) {
+  return String(text || "").trim().length > maxChars;
+}
+
+function formatTruncatedText(text = "", maxChars = 150) {
+  const clean = String(text || "").trim();
+  if (clean.length <= maxChars) return clean;
+  const cut = clean.slice(0, maxChars).trimEnd();
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 80 ? cut.slice(0, lastSpace) : cut) + "...";
+}
+
 function setActiveNav(activeBtn) {
   [navHomeBtn, navSearchBtn, navCopyTopBtn, navAdminBtn].forEach((btn) => {
     btn?.classList.remove("active");
@@ -572,7 +589,24 @@ function renderPromptList() {
       const ai1Url = pickSafeUrl(item.ai1Url, defaultUrl);
       const ai2Url = pickSafeUrl(item.ai2Url, defaultUrl);
 
+      const expanded = isCardExpanded(item.id);
+      const contentText = (item.content || "").trim();
+      const canExpandContent = shouldTruncateText(contentText, 150);
+      const displayedContent = expanded
+        ? contentText
+        : formatTruncatedText(contentText, 150);
+
       const refText = (item.referencePrompt || "").trim();
+      const canExpandRef = shouldTruncateText(refText, 120);
+      const displayedRef = expanded
+        ? refText
+        : formatTruncatedText(refText, 120);
+
+      const hasMoreToggle = canExpandContent || canExpandRef;
+      const moreButtonHtml = hasMoreToggle
+        ? `<button type="button" class="mini-btn prompt-toggle-btn" data-action="toggle-more" data-id="${escapeHtml(item.id)}">${expanded ? "Tutup" : "More"}</button>`
+        : "";
+
       const foto1 = item.foto1Data || "";
       const foto2 = item.foto2Data || item.imageData || "";
       const ai1 = item.ai1Data || "";
@@ -645,7 +679,7 @@ function renderPromptList() {
               <span>Prompt Referensi</span>
               <button type="button" class="mini-btn" data-action="copy-ref" data-id="${escapeHtml(item.id)}">Salin</button>
             </div>
-            <div class="prompt-box-body">${escapeHtml(refText)}</div>
+            <div class="prompt-box-body">${escapeHtml(displayedRef)}</div>
           </div>
         `
         : "";
@@ -678,9 +712,12 @@ function renderPromptList() {
           <div class="prompt-box">
             <div class="prompt-box-head">
               <span>Prompt Jadi (${escapeHtml(typeLabel)})</span>
-              <button type="button" class="mini-btn" data-action="copy" data-id="${escapeHtml(item.id)}">Salin</button>
+              <div class="prompt-box-actions">
+                ${moreButtonHtml}
+                <button type="button" class="mini-btn" data-action="copy" data-id="${escapeHtml(item.id)}">Salin</button>
+              </div>
             </div>
-            <div class="prompt-box-body">${escapeHtml(item.content)}</div>
+            <div class="prompt-box-body">${escapeHtml(displayedContent)}</div>
           </div>
           ${refBoxBlock}
           ${aiResultsBlock}
@@ -733,7 +770,10 @@ promptList?.addEventListener("click", async (e) => {
   const item = state.prompts.find((p) => p.id === id);
   if (!item) return;
 
-  if (action === "copy") {
+  if (action === "toggle-more") {
+    state.expandedIds[id] = !isCardExpanded(id);
+    renderPromptList();
+  } else if (action === "copy") {
     const label = item.type === "video" ? "Disalin (Video)" : "Disalin (Image)";
     await copyToClipboard(item.content, label);
   } else if (action === "copy-ref") {
@@ -750,6 +790,7 @@ promptList?.addEventListener("click", async (e) => {
     openPromptModal(item);
   } else if (action === "delete" && state.isAdmin) {
     state.prompts = state.prompts.filter((p) => p.id !== id);
+    delete state.expandedIds[id];
     savePrompts();
     renderSummary();
     renderPromptList();
