@@ -42,6 +42,8 @@
           />
         </label>
 
+        <div class="upload-meta" id="storageUsageText">Penyimpanan lokal: menghitung...</div>
+
         <div class="admin-actions">
           <button type="button" class="btn-dark" id="saveApiKeyBtn">Simpan Key</button>
           <button type="button" class="btn-soft" id="openAddPromptBtn">+ Tambah Prompt</button>
@@ -56,7 +58,7 @@
     <section class="hero-box" id="homeSection">
       <h2 class="hero-title">AI Prompt Library</h2>
       <p class="hero-desc">
-        Racik ide dengan preset angle, cahaya &amp; background, lalu salin prompt siap pakai.
+        Pilih Image / Video untuk salin prompt final siap pakai, atau racik ide dengan preset &amp; referensi foto.
       </p>
 
       <div class="mode-pills" id="typeFilterPills">
@@ -113,8 +115,30 @@
             <option value="soft neutral architectural wall">Neutral Wall</option>
           </select>
 
+          <select id="photoRefPresetSelect" aria-label="Preset Referensi Foto 1 & Foto 2">
+            <option value="">-- Referensi Foto 1 &amp; 2 --</option>
+            <option value="Gunakan Foto 1 sebagai subjek/wajah master yang konsisten, dan salin hanya bajunya saja dari Foto 2 (potongan, warna, dan detail kain) tanpa mengubah identitas wajah/tubuh Foto 1">
+              Foto 1 Master · Foto 2 Salin Baju
+            </option>
+            <option value="Gunakan Foto 1 sebagai subjek/wajah master yang konsisten, dan salin hanya pose/gerakan tubuhnya saja dari Foto 2">
+              Foto 1 Master · Foto 2 Salin Pose
+            </option>
+            <option value="Gunakan Foto 1 sebagai subjek/wajah master yang konsisten, dan salin hanya latar/suasana tempatnya saja dari Foto 2">
+              Foto 1 Master · Foto 2 Salin Background
+            </option>
+          </select>
+
           <button type="button" class="btn-dark" id="polishPromptBtn">Poles dengan AI</button>
         </div>
+
+        <label class="input-group" style="margin-top: 10px;">
+          <span>Detail Referensi Foto 1 &amp; Foto 2 (Opsional)</span>
+          <input
+            type="text"
+            id="composerRefDetailInput"
+            placeholder="Contoh: Foto 1 tetap wajah &amp; rambut, Foto 2 ambil kemeja kotak saja..."
+          />
+        </label>
 
         <!-- Kotak Hasil / Pratinjau + Tombol Salin di bawahnya -->
         <div class="preview-box" id="composerPreviewBox">
@@ -142,7 +166,7 @@
         type="search"
         class="search-box"
         id="searchInput"
-        placeholder="Cari judul atau isi prompt..."
+        placeholder="Cari judul, referensi, keterangan, atau isi prompt..."
       />
       <div class="category-scroll" id="categoryChips">
         <button type="button" class="cat-chip active" data-category="Semua">Semua</button>
@@ -222,9 +246,32 @@
           </label>
         </div>
 
+        <div class="input-group">
+          <div class="label-row">
+            <span>Isi Prompt (Final)</span>
+            <button type="button" class="mini-btn" id="fillFromComposerBtn">Ambil dari Racikan</button>
+          </div>
+          <textarea id="promptContentInput" placeholder="Tulis prompt jadi / final di sini..." required></textarea>
+        </div>
+
+        <div class="input-group">
+          <div class="label-row">
+            <span>Prompt Referensi (Opsional)</span>
+            <button type="button" class="mini-btn" id="fillRefTemplateBtn">Template Foto 1 &amp; 2</button>
+          </div>
+          <textarea
+            id="promptRefInput"
+            placeholder="Contoh: Gunakan Foto 1 sebagai subjek/wajah master, dan salin hanya bajunya saja dari Foto 2..."
+          ></textarea>
+        </div>
+
         <label class="input-group">
-          <span>Isi Prompt</span>
-          <textarea id="promptContentInput" placeholder="Tulis prompt lengkap di sini..." required></textarea>
+          <span>Keterangan Tambahan (Opsional · Bisa Diubah Tiap Prompt)</span>
+          <input
+            type="text"
+            id="promptNoteInput"
+            placeholder="Contoh: Hasil generate Gemini / ChatGPT / Meta AI..."
+          />
         </label>
 
         <div class="input-group">
@@ -254,7 +301,7 @@
     </div>
   </div>
 
-  <!-- Modal Lihat Foto Utuh (jika foto tidak memakai link eksternal) -->
+  <!-- Modal Lihat Foto Utuh -->
   <div class="modal-backdrop" id="mediaViewerBackdrop">
     <div class="modal-sheet">
       <div class="sheet-header">
