@@ -227,11 +227,44 @@
           <textarea id="promptContentInput" placeholder="Tulis prompt lengkap di sini..." required></textarea>
         </label>
 
+        <div class="input-group">
+          <span>Unggah Foto Hasil (Otomatis Dikompres)</span>
+          <input type="file" id="promptImageFileInput" accept="image/*" />
+          <div class="upload-meta" id="uploadStatusText">Belum ada foto diunggah</div>
+          <div class="upload-preview-wrap" id="uploadPreviewWrap" style="display: none;">
+            <img id="uploadPreviewImg" alt="Pratinjau hasil foto" />
+            <button type="button" class="mini-btn" id="removeUploadedImageBtn">Hapus Foto</button>
+          </div>
+        </div>
+
+        <label class="input-group">
+          <span>Link Hasil Utuh (Opsional · URL Gambar / Video / Postingan)</span>
+          <input
+            type="url"
+            id="promptResultUrlInput"
+            placeholder="https://..."
+          />
+        </label>
+
         <div class="sheet-footer">
           <button type="button" class="btn-soft" id="cancelPromptModalBtn">Batal</button>
           <button type="submit" class="btn-dark">Simpan Prompt</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Lihat Hasil Utuh -->
+  <div class="modal-backdrop" id="mediaViewerBackdrop">
+    <div class="modal-sheet">
+      <div class="sheet-header">
+        <h3 id="mediaViewerTitle">Hasil Utuh</h3>
+        <button type="button" class="close-btn" id="closeMediaViewerBtn">✕</button>
+      </div>
+      <div class="media-viewer-body">
+        <img id="mediaViewerImg" alt="Hasil prompt utuh" />
+      </div>
+      <div class="sheet-footer" id="mediaViewerFooter"></div>
     </div>
   </div>
 
