@@ -234,6 +234,9 @@ function syncAdminUI() {
   if (adminPanel) {
     adminPanel.style.display = state.isAdmin ? "block" : "none";
   }
+  if (polishPromptBtn) {
+    polishPromptBtn.style.display = state.isAdmin ? "inline-flex" : "none";
+  }
   if (geminiApiKeyInput) {
     geminiApiKeyInput.value = localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || "";
   }
@@ -351,6 +354,11 @@ function renderPromptList() {
 }
 
 async function polishPromptWithGemini() {
+  if (!state.isAdmin) {
+    showToast("Khusus Mode Admin");
+    return;
+  }
+
   const apiKey = (localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || "").trim();
   const currentText = (promptPreviewText?.innerText || "").trim() || composePromptText();
 
