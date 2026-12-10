@@ -188,7 +188,7 @@
     </div>
   </div>
 
-  <!-- Modal Tambah / Edit Prompt -->
+  <!-- Modal Tambah / Edit Prompt (Khusus Admin) -->
   <div class="modal-backdrop" id="promptModalBackdrop">
     <div class="modal-sheet">
       <div class="sheet-header">
@@ -238,7 +238,7 @@
         </div>
 
         <label class="input-group">
-          <span>Link Hasil Utuh (Opsional · URL Gambar / Video / Postingan)</span>
+          <span>Link Tujuan Saat Foto Diklik (Khusus Admin)</span>
           <input
             type="url"
             id="promptResultUrlInput"
@@ -254,7 +254,7 @@
     </div>
   </div>
 
-  <!-- Modal Lihat Hasil Utuh -->
+  <!-- Modal Lihat Foto Utuh (jika foto tidak memakai link eksternal) -->
   <div class="modal-backdrop" id="mediaViewerBackdrop">
     <div class="modal-sheet">
       <div class="sheet-header">
@@ -264,7 +264,9 @@
       <div class="media-viewer-body">
         <img id="mediaViewerImg" alt="Hasil prompt utuh" />
       </div>
-      <div class="sheet-footer" id="mediaViewerFooter"></div>
+      <div class="sheet-footer">
+        <button type="button" class="btn-dark" id="closeMediaViewerSecondBtn">Tutup</button>
+      </div>
     </div>
   </div>
 
