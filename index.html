@@ -53,7 +53,7 @@
     <!-- Hero & Kotak Racik Cepat untuk User -->
     <section class="hero-box">
       <h2 class="hero-title">AI Prompt Library</h2>
-      <p class="hero-desc">Racik ide dengan preset angle &amp; cahaya, lalu salin prompt siap pakai.</p>
+      <p class="hero-desc">Racik ide dengan preset angle, cahaya &amp; background, lalu salin prompt siap pakai.</p>
 
       <div class="mode-pills" role="tablist" aria-label="Mode cepat">
         <button type="button" class="mode-pill active" data-mode="Semua">Semua</button>
@@ -66,7 +66,7 @@
           id="quick-composer-input"
           class="composer-textarea"
           rows="3"
-          placeholder="Ketik ide dasar atau pilih prompt di bawah, lalu racik angle &amp; cahaya untuk disalin..."
+          placeholder="Ketik ide dasar atau pilih prompt di bawah, lalu racik angle, cahaya &amp; background untuk disalin..."
         ></textarea>
 
         <div class="composer-presets">
@@ -74,7 +74,13 @@
             <option value="">Angle kamera</option>
             <option value="eye-level medium shot, clean framing">Eye-level Medium</option>
             <option value="close-up portrait, sharp focus on eyes and skin texture">Close-up Portrait</option>
+            <option value="medium close-up chest-up shot, natural expression">Medium Close-up</option>
             <option value="full body lookbook shot, balanced framing">Full Body Lookbook</option>
+            <option value="three-quarter length shot, dynamic posture">Three-Quarter Shot</option>
+            <option value="low-angle hero shot, dramatic perspective">Low Angle</option>
+            <option value="high-angle top-down shot, clean composition">High Angle</option>
+            <option value="over-the-shoulder angle, depth of field">Over-the-Shoulder</option>
+            <option value="side profile portrait, crisp silhouette">Side Profile</option>
           </select>
 
           <select id="quick-lighting" aria-label="Preset Cahaya">
@@ -82,6 +88,23 @@
             <option value="soft diffused studio lighting, natural shadows">Soft Studio</option>
             <option value="natural window light, authentic skin pores, non-plastic finish">Natural Window</option>
             <option value="warm late afternoon sunlight, gentle rim light">Warm Afternoon</option>
+            <option value="golden hour sunlight, warm glow, soft long shadows">Golden Hour</option>
+            <option value="dramatic rim lighting, high contrast studio mood">Dramatic Rim Light</option>
+            <option value="cinematic key light with subtle fill, filmic tone">Cinematic Key Light</option>
+            <option value="overcast daylight, even soft illumination">Overcast Daylight</option>
+            <option value="neon ambient lighting, moody color reflections">Neon Ambient</option>
+          </select>
+
+          <select id="quick-bg" aria-label="Preset Background">
+            <option value="">Background</option>
+            <option value="clean minimalist neutral studio backdrop, subtle texture">Studio Minimalis</option>
+            <option value="solid chroma key green screen background, even lighting">Green Screen</option>
+            <option value="modern aesthetic indoor cafe background, soft bokeh">Indoor Cafe</option>
+            <option value="urban street fashion background, shallow depth of field">Urban Street</option>
+            <option value="luxury minimalist interior room, natural depth">Luxury Interior</option>
+            <option value="bright outdoor park with soft greenery bokeh">Outdoor Park</option>
+            <option value="clean white seamless cyclorama photo studio">White Studio</option>
+            <option value="dark moody charcoal studio background, subtle vignette">Dark Charcoal Studio</option>
           </select>
 
           <button id="btn-quick-copy" type="button" class="btn-dark">
@@ -179,7 +202,13 @@
               <option value="">-- Pilih Angle --</option>
               <option value="eye-level medium shot, clean framing">Eye-level Medium</option>
               <option value="close-up portrait, sharp focus on eyes and skin texture">Close-up Portrait</option>
+              <option value="medium close-up chest-up shot, natural expression">Medium Close-up</option>
               <option value="full body lookbook shot, balanced framing">Full Body Lookbook</option>
+              <option value="three-quarter length shot, dynamic posture">Three-Quarter Shot</option>
+              <option value="low-angle hero shot, dramatic perspective">Low Angle</option>
+              <option value="high-angle top-down shot, clean composition">High Angle</option>
+              <option value="over-the-shoulder angle, depth of field">Over-the-Shoulder</option>
+              <option value="side profile portrait, crisp silhouette">Side Profile</option>
             </select>
           </label>
 
@@ -190,9 +219,29 @@
               <option value="soft diffused studio lighting, natural shadows">Soft Studio</option>
               <option value="natural window light, authentic skin pores, non-plastic finish">Natural Window</option>
               <option value="warm late afternoon sunlight, gentle rim light">Warm Afternoon</option>
+              <option value="golden hour sunlight, warm glow, soft long shadows">Golden Hour</option>
+              <option value="dramatic rim lighting, high contrast studio mood">Dramatic Rim Light</option>
+              <option value="cinematic key light with subtle fill, filmic tone">Cinematic Key Light</option>
+              <option value="overcast daylight, even soft illumination">Overcast Daylight</option>
+              <option value="neon ambient lighting, moody color reflections">Neon Ambient</option>
             </select>
           </label>
         </div>
+
+        <label class="input-group">
+          <span>Preset Background</span>
+          <select id="modal-bg">
+            <option value="">-- Pilih Background --</option>
+            <option value="clean minimalist neutral studio backdrop, subtle texture">Studio Minimalis</option>
+            <option value="solid chroma key green screen background, even lighting">Green Screen</option>
+            <option value="modern aesthetic indoor cafe background, soft bokeh">Indoor Cafe</option>
+            <option value="urban street fashion background, shallow depth of field">Urban Street</option>
+            <option value="luxury minimalist interior room, natural depth">Luxury Interior</option>
+            <option value="bright outdoor park with soft greenery bokeh">Outdoor Park</option>
+            <option value="clean white seamless cyclorama photo studio">White Studio</option>
+            <option value="dark moody charcoal studio background, subtle vignette">Dark Charcoal Studio</option>
+          </select>
+        </label>
 
         <label class="input-group">
           <span>Isi Prompt</span>
