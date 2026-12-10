@@ -167,6 +167,88 @@ function buildComposedPrompt(baseText, angleVal, lightVal, bgVal) {
   return parts.join(", ");
 }
 
+async function polishPromptWithGemini(rawText, category, angleVal, lightVal, bgVal) {
+  const apiKey = (
+    $("admin-api-key")?.value ||
+    localStorage.getItem(STORAGE_KEYS.apiKey) ||
+    ""
+  ).trim();
+
+  const merged = buildComposedPrompt(rawText, angleVal, lightVal, bgVal);
+  if (!merged) {
+    showToast("Isi prompt dulu sebelum dipoles");
+    return;
+  }
+
+  if (!apiKey) {
+    $("prompt-body").value = merged;
+    showToast("API Key kosong — preset digabungkan");
+    return;
+  }
+
+  const polishBtn = $("btn-polish-ai");
+  const oldLabel = polishBtn ? polishBtn.textContent : "Poles dengan AI";
+  if (polishBtn) {
+    polishBtn.disabled = true;
+    polishBtn.textContent = "Memoles...";
+  }
+
+  try {
+    const instruction = [
+      "Refine and enhance this AI generation prompt into a clear, descriptive, ready-to-use English prompt.",
+      `Category: ${category || "General"}.`,
+      angleVal ? `Camera angle: ${angleVal}.` : "",
+      lightVal ? `Lighting: ${lightVal}.` : "",
+      bgVal ? `Background: ${bgVal}.` : "",
+      "Keep natural skin texture and visual consistency without buzzwords. Output ONLY the final prompt text with no markdown or quotes."
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: `${instruction}\n\nBase prompt:\n${merged}` }]
+            }
+          ]
+        })
+      }
+    );
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const resultText =
+      data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p?.text || "")
+        .join("")
+        .trim() || "";
+
+    if (!resultText) {
+      throw new Error("Kosong");
+    }
+
+    $("prompt-body").value = resultText;
+    showToast("Prompt berhasil dipoles AI");
+  } catch {
+    $("prompt-body").value = merged;
+    showToast("Gagal panggil AI — preset digabungkan");
+  } finally {
+    if (polishBtn) {
+      polishBtn.disabled = false;
+      polishBtn.textContent = oldLabel;
+    }
+  }
+}
+
 async function copyToClipboard(text, successMsg = "Prompt berhasil disalin") {
   const clean = (text || "").trim();
   if (!clean) {
@@ -445,11 +527,11 @@ function bindEvents() {
 
   $("btn-polish-ai")?.addEventListener("click", () => {
     const current = ($("prompt-body")?.value || "").trim();
+    const category = $("prompt-category")?.value || "Karakter";
     const angleVal = $("modal-angle")?.value || "";
     const lightVal = $("modal-lighting")?.value || "";
     const bgVal = $("modal-bg")?.value || "";
-    $("prompt-body").value = buildComposedPrompt(current, angleVal, lightVal, bgVal);
-    showToast("Preset digabungkan ke isi prompt");
+    polishPromptWithGemini(current, category, angleVal, lightVal, bgVal);
   });
 
   $("btn-quick-copy")?.addEventListener("click", () => {
