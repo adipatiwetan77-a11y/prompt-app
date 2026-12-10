@@ -3,270 +3,241 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prompt Studio — Dark Studio</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./style.css" />
+  <title>Prompt Studio</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Bar -->
+    <!-- Topbar -->
     <header class="topbar">
       <div class="brand">
-        <span class="brand-badge">P</span>
-        <div>
+        <div class="brand-badge">P</div>
+        <div style="min-width: 0;">
           <h1 class="brand-title">Prompt Studio</h1>
-          <p id="role-status" class="brand-sub">Mode User · Kopas &amp; Racik</p>
+          <p class="brand-sub" id="modeStatusText">Mode User · Kopas &amp; Racik</p>
         </div>
       </div>
+
       <div class="top-right">
-        <span id="prompt-count" class="count-badge">0 Prompt</span>
-        <button id="btn-admin-toggle" type="button" class="btn-soft">Admin</button>
+        <span class="count-badge" id="promptCountBadge">0 Prompt</span>
+        <button type="button" class="btn-soft" id="adminToggleBtn">Admin</button>
       </div>
     </header>
 
-    <!-- Panel Pengaturan Admin (Hanya muncul saat Mode Admin aktif) -->
-    <section id="admin-panel" class="admin-panel" hidden>
+    <!-- Panel Admin (muncul saat mode admin aktif) -->
+    <section class="admin-panel" id="adminPanel" style="display: none;">
       <div class="admin-head">
-        <strong>Pengaturan Admin</strong>
-        <button id="btn-logout-admin" type="button" class="mini-btn">Keluar Admin</button>
+        <strong>Panel Admin</strong>
+        <button type="button" class="mini-btn" id="lockAdminBtn">Kunci Admin</button>
       </div>
+
       <div class="admin-grid">
         <label class="input-group">
-          <span>Gemini API Key (Tersimpan lokal di perangkat Admin)</span>
+          <span>Gemini API Key (Opsional · untuk poles prompt AI)</span>
           <input
-            id="admin-api-key"
             type="password"
-            placeholder="Tempel API Key Gemini di sini..."
+            id="geminiApiKeyInput"
+            placeholder="Tempel Gemini API Key di sini..."
             autocomplete="off"
           />
         </label>
+
         <div class="admin-actions">
-          <button id="btn-save-key" type="button" class="btn-dark">Simpan Key</button>
-          <button id="btn-open-add" type="button" class="btn-soft">+ Tambah Prompt</button>
-          <button id="btn-backup" type="button" class="btn-soft">Backup</button>
-          <button id="btn-restore" type="button" class="btn-soft">Restore</button>
-          <input id="restore-file" type="file" accept="application/json" hidden />
+          <button type="button" class="btn-dark" id="saveApiKeyBtn">Simpan Key</button>
+          <button type="button" class="btn-soft" id="openAddPromptBtn">+ Tambah Prompt</button>
+          <button type="button" class="btn-soft" id="exportDataBtn">Backup JSON</button>
+          <button type="button" class="btn-soft" id="importDataBtn">Restore JSON</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" style="display: none;" />
         </div>
       </div>
     </section>
 
-    <!-- Hero & Kotak Racik Cepat untuk User -->
-    <section class="hero-box">
+    <!-- Hero & Composer Area Depan (Home) -->
+    <section class="hero-box" id="homeSection">
       <h2 class="hero-title">AI Prompt Library</h2>
-      <p class="hero-desc">Racik ide dengan preset angle, cahaya &amp; background, lalu salin prompt siap pakai.</p>
+      <p class="hero-desc">
+        Racik ide dengan preset angle, cahaya &amp; background, lalu salin prompt siap pakai.
+      </p>
 
-      <div class="mode-pills" role="tablist" aria-label="Mode cepat">
-        <button type="button" class="mode-pill active" data-mode="Semua">Semua</button>
-        <button type="button" class="mode-pill" data-mode="Image">Image</button>
-        <button type="button" class="mode-pill" data-mode="Video">Video</button>
+      <div class="mode-pills" id="typeFilterPills">
+        <button type="button" class="mode-pill active" data-type="all">Semua</button>
+        <button type="button" class="mode-pill" data-type="image">Image</button>
+        <button type="button" class="mode-pill" data-type="video">Video</button>
       </div>
 
       <div class="composer-card">
-        <textarea
-          id="quick-composer-input"
-          class="composer-textarea"
-          rows="3"
-          placeholder="Ketik ide dasar atau pilih prompt di bawah, lalu racik angle, cahaya &amp; background untuk disalin..."
-        ></textarea>
+        <label class="input-group">
+          <span>Ide Dasar / Subjek</span>
+          <textarea
+            class="composer-textarea"
+            id="composerIdeaInput"
+            placeholder="Contoh: Gadis indo umur 18 tahun, kulit natural pori halus, memakai blouse krem..."
+          ></textarea>
+        </label>
 
         <div class="composer-presets">
-          <select id="quick-angle" aria-label="Preset Angle">
-            <option value="">Angle kamera</option>
-            <option value="eye-level medium shot, clean framing">Eye-level Medium</option>
-            <option value="close-up portrait, sharp focus on eyes and skin texture">Close-up Portrait</option>
-            <option value="medium close-up chest-up shot, natural expression">Medium Close-up</option>
-            <option value="full body lookbook shot, balanced framing">Full Body Lookbook</option>
-            <option value="three-quarter length shot, dynamic posture">Three-Quarter Shot</option>
-            <option value="low-angle hero shot, dramatic perspective">Low Angle</option>
-            <option value="high-angle top-down shot, clean composition">High Angle</option>
-            <option value="over-the-shoulder angle, depth of field">Over-the-Shoulder</option>
-            <option value="side profile portrait, crisp silhouette">Side Profile</option>
+          <select id="angleSelect" aria-label="Preset Camera Angle">
+            <option value="">-- Camera Angle --</option>
+            <option value="eye-level medium shot">Eye-level Medium</option>
+            <option value="close-up portrait">Close-up Portrait</option>
+            <option value="medium close-up">Medium Close-up</option>
+            <option value="full body fashion shot">Full Body Shot</option>
+            <option value="slightly high angle">Slightly High Angle</option>
+            <option value="low angle dynamic shot">Low Angle Dynamic</option>
+            <option value="over-the-shoulder shot">Over-the-Shoulder</option>
+            <option value="three-quarter side angle">Three-Quarter Angle</option>
+            <option value="wide cinematic establishing shot">Wide Establishing</option>
           </select>
 
-          <select id="quick-lighting" aria-label="Preset Cahaya">
-            <option value="">Cahaya</option>
-            <option value="soft diffused studio lighting, natural shadows">Soft Studio</option>
-            <option value="natural window light, authentic skin pores, non-plastic finish">Natural Window</option>
-            <option value="warm late afternoon sunlight, gentle rim light">Warm Afternoon</option>
-            <option value="golden hour sunlight, warm glow, soft long shadows">Golden Hour</option>
-            <option value="dramatic rim lighting, high contrast studio mood">Dramatic Rim Light</option>
-            <option value="cinematic key light with subtle fill, filmic tone">Cinematic Key Light</option>
-            <option value="overcast daylight, even soft illumination">Overcast Daylight</option>
-            <option value="neon ambient lighting, moody color reflections">Neon Ambient</option>
+          <select id="lightingSelect" aria-label="Preset Lighting">
+            <option value="">-- Lighting --</option>
+            <option value="soft natural window light">Natural Window</option>
+            <option value="golden hour sunlight">Golden Hour</option>
+            <option value="soft studio key light">Soft Studio</option>
+            <option value="dramatic rim lighting">Dramatic Rim</option>
+            <option value="cinematic moody lighting">Cinematic Moody</option>
+            <option value="bright daylight outdoor light">Bright Daylight</option>
+            <option value="warm ambient indoor lamp light">Warm Ambient</option>
+            <option value="soft diffused beauty lighting">Diffused Beauty</option>
           </select>
 
-          <select id="quick-bg" aria-label="Preset Background">
-            <option value="">Background</option>
-            <option value="clean minimalist neutral studio backdrop, subtle texture">Studio Minimalis</option>
-            <option value="solid chroma key green screen background, even lighting">Green Screen</option>
-            <option value="modern aesthetic indoor cafe background, soft bokeh">Indoor Cafe</option>
-            <option value="urban street fashion background, shallow depth of field">Urban Street</option>
-            <option value="luxury minimalist interior room, natural depth">Luxury Interior</option>
-            <option value="bright outdoor park with soft greenery bokeh">Outdoor Park</option>
-            <option value="clean white seamless cyclorama photo studio">White Studio</option>
-            <option value="dark moody charcoal studio background, subtle vignette">Dark Charcoal Studio</option>
+          <select id="backgroundSelect" aria-label="Preset Background">
+            <option value="">-- Background --</option>
+            <option value="clean white photography studio background">White Studio</option>
+            <option value="minimalist dark studio backdrop">Dark Studio</option>
+            <option value="modern aesthetic cafe interior">Modern Cafe</option>
+            <option value="urban street bokeh background">Urban Street</option>
+            <option value="lush green outdoor garden">Green Garden</option>
+            <option value="cozy bedroom natural interior">Cozy Interior</option>
+            <option value="solid chroma key green screen background">Green Screen</option>
+            <option value="soft neutral architectural wall">Neutral Wall</option>
           </select>
 
-          <button id="btn-quick-copy" type="button" class="btn-dark">
-            Salin Racikan
-          </button>
+          <button type="button" class="btn-dark" id="polishPromptBtn">Poles dengan AI</button>
+        </div>
+
+        <!-- Kotak Hasil / Pratinjau + Tombol Salin di bawahnya -->
+        <div class="preview-box" id="composerPreviewBox">
+          <div class="preview-head">
+            <span>Hasil Racikan Prompt</span>
+            <button type="button" class="mini-btn" id="clearPreviewBtn">Bersihkan</button>
+          </div>
+          <div
+            class="preview-output"
+            id="promptPreviewText"
+            contenteditable="true"
+            spellcheck="false"
+            data-placeholder="Hasil racikan prompt akan muncul di sini..."
+          ></div>
+          <div class="preview-actions">
+            <button type="button" class="btn-dark" id="copyPreviewBtn">Salin Hasil</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Pencarian & Kategori -->
-    <section class="filter-section">
+    <!-- Pencarian & Filter Kategori -->
+    <section class="filter-section" id="searchSection">
       <input
-        id="search-input"
-        class="search-box"
         type="search"
+        class="search-box"
+        id="searchInput"
         placeholder="Cari judul atau isi prompt..."
-        autocomplete="off"
       />
-      <div id="category-tabs" class="category-scroll">
+      <div class="category-scroll" id="categoryChips">
         <button type="button" class="cat-chip active" data-category="Semua">Semua</button>
         <button type="button" class="cat-chip" data-category="Karakter">Karakter</button>
-        <button type="button" class="cat-chip" data-category="Fashion & Produk">Fashion &amp; Produk</button>
-        <button type="button" class="cat-chip" data-category="Pose & Angle">Pose &amp; Angle</button>
-        <button type="button" class="cat-chip" data-category="Video">Video</button>
-        <button type="button" class="cat-chip" data-category="Latar & Cahaya">Latar &amp; Cahaya</button>
+        <button type="button" class="cat-chip" data-category="Fashion &amp; Produk">Fashion &amp; Produk</button>
+        <button type="button" class="cat-chip" data-category="Pose &amp; Angle">Pose &amp; Angle</button>
+        <button type="button" class="cat-chip" data-category="Latar &amp; Cahaya">Latar &amp; Cahaya</button>
       </div>
     </section>
 
-    <!-- Ringkasan Jumlah per Kategori -->
-    <section id="category-summary" class="summary-card"></section>
+    <!-- Ringkasan Kategori -->
+    <section class="summary-card" id="categorySummary"></section>
 
-    <!-- Grid Kartu Prompt -->
-    <main id="prompt-grid" class="prompt-grid"></main>
+    <!-- Daftar Kartu Prompt -->
+    <main class="prompt-grid" id="promptList"></main>
   </div>
 
-  <!-- Bottom Bar Navigasi HP -->
-  <nav class="bottom-nav" aria-label="Navigasi bawah">
-    <button type="button" id="nav-home" class="nav-item active">Home</button>
-    <button type="button" id="nav-search" class="nav-item">Cari</button>
-    <button type="button" id="nav-copy-top" class="nav-item">Salin Atas</button>
-    <button type="button" id="nav-admin" class="nav-item">Admin</button>
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Navigasi Utama">
+    <button type="button" class="nav-item active" id="navHomeBtn">Home</button>
+    <button type="button" class="nav-item" id="navSearchBtn">Cari</button>
+    <button type="button" class="nav-item" id="navCopyTopBtn">Salin Atas</button>
+    <button type="button" class="nav-item" id="navAdminBtn">Admin</button>
   </nav>
 
-  <!-- Modal Login PIN Admin -->
-  <div id="pin-modal" class="modal-backdrop" aria-hidden="true">
+  <!-- Modal PIN Admin -->
+  <div class="modal-backdrop" id="pinModalBackdrop">
     <div class="modal-sheet modal-compact">
       <div class="sheet-header">
         <h3>Masuk Mode Admin</h3>
-        <button type="button" id="btn-close-pin" class="close-btn" aria-label="Tutup">✕</button>
+        <button type="button" class="close-btn" id="closePinModalBtn">✕</button>
       </div>
-      <form id="pin-form" class="sheet-form">
+      <form class="sheet-form" id="pinForm">
         <label class="input-group">
           <span>Masukkan PIN Admin</span>
-          <input id="pin-input" type="password" required placeholder="••••" autocomplete="off" />
+          <input type="password" id="adminPinInput" placeholder="Masukkan PIN..." autocomplete="off" />
         </label>
         <div class="sheet-footer">
-          <button type="button" id="btn-cancel-pin" class="btn-soft">Batal</button>
+          <button type="button" class="btn-soft" id="cancelPinBtn">Batal</button>
           <button type="submit" class="btn-dark">Masuk</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Tambah / Edit Prompt (Khusus Admin) -->
-  <div id="prompt-modal" class="modal-backdrop" aria-hidden="true">
+  <!-- Modal Tambah / Edit Prompt -->
+  <div class="modal-backdrop" id="promptModalBackdrop">
     <div class="modal-sheet">
       <div class="sheet-header">
-        <h3 id="modal-title">Tambah Prompt</h3>
-        <button type="button" id="btn-close-modal" class="close-btn" aria-label="Tutup">✕</button>
+        <h3 id="promptModalTitle">Tambah Prompt</h3>
+        <button type="button" class="close-btn" id="closePromptModalBtn">✕</button>
       </div>
-
-      <form id="prompt-form" class="sheet-form">
-        <input type="hidden" id="edit-id" />
-
+      <form class="sheet-form" id="promptForm">
+        <input type="hidden" id="editPromptId" />
         <label class="input-group">
           <span>Judul Prompt</span>
-          <input id="prompt-title" type="text" required placeholder="Contoh: Studio Fashion Model 9:16" />
-        </label>
-
-        <label class="input-group">
-          <span>Kategori</span>
-          <select id="prompt-category">
-            <option value="Karakter">Karakter</option>
-            <option value="Fashion & Produk">Fashion &amp; Produk</option>
-            <option value="Pose & Angle">Pose &amp; Angle</option>
-            <option value="Video">Video</option>
-            <option value="Latar & Cahaya">Latar &amp; Cahaya</option>
-          </select>
+          <input type="text" id="promptTitleInput" placeholder="Contoh: Studio Fashion Model" required />
         </label>
 
         <div class="two-col">
           <label class="input-group">
-            <span>Preset Angle</span>
-            <select id="modal-angle">
-              <option value="">-- Pilih Angle --</option>
-              <option value="eye-level medium shot, clean framing">Eye-level Medium</option>
-              <option value="close-up portrait, sharp focus on eyes and skin texture">Close-up Portrait</option>
-              <option value="medium close-up chest-up shot, natural expression">Medium Close-up</option>
-              <option value="full body lookbook shot, balanced framing">Full Body Lookbook</option>
-              <option value="three-quarter length shot, dynamic posture">Three-Quarter Shot</option>
-              <option value="low-angle hero shot, dramatic perspective">Low Angle</option>
-              <option value="high-angle top-down shot, clean composition">High Angle</option>
-              <option value="over-the-shoulder angle, depth of field">Over-the-Shoulder</option>
-              <option value="side profile portrait, crisp silhouette">Side Profile</option>
+            <span>Kategori</span>
+            <select id="promptCategoryInput">
+              <option value="Karakter">Karakter</option>
+              <option value="Fashion &amp; Produk">Fashion &amp; Produk</option>
+              <option value="Pose &amp; Angle">Pose &amp; Angle</option>
+              <option value="Latar &amp; Cahaya">Latar &amp; Cahaya</option>
             </select>
           </label>
 
           <label class="input-group">
-            <span>Preset Cahaya</span>
-            <select id="modal-lighting">
-              <option value="">-- Pilih Cahaya --</option>
-              <option value="soft diffused studio lighting, natural shadows">Soft Studio</option>
-              <option value="natural window light, authentic skin pores, non-plastic finish">Natural Window</option>
-              <option value="warm late afternoon sunlight, gentle rim light">Warm Afternoon</option>
-              <option value="golden hour sunlight, warm glow, soft long shadows">Golden Hour</option>
-              <option value="dramatic rim lighting, high contrast studio mood">Dramatic Rim Light</option>
-              <option value="cinematic key light with subtle fill, filmic tone">Cinematic Key Light</option>
-              <option value="overcast daylight, even soft illumination">Overcast Daylight</option>
-              <option value="neon ambient lighting, moody color reflections">Neon Ambient</option>
+            <span>Tipe</span>
+            <select id="promptTypeInput">
+              <option value="image">Image</option>
+              <option value="video">Video</option>
             </select>
           </label>
         </div>
 
         <label class="input-group">
-          <span>Preset Background</span>
-          <select id="modal-bg">
-            <option value="">-- Pilih Background --</option>
-            <option value="clean minimalist neutral studio backdrop, subtle texture">Studio Minimalis</option>
-            <option value="solid chroma key green screen background, even lighting">Green Screen</option>
-            <option value="modern aesthetic indoor cafe background, soft bokeh">Indoor Cafe</option>
-            <option value="urban street fashion background, shallow depth of field">Urban Street</option>
-            <option value="luxury minimalist interior room, natural depth">Luxury Interior</option>
-            <option value="bright outdoor park with soft greenery bokeh">Outdoor Park</option>
-            <option value="clean white seamless cyclorama photo studio">White Studio</option>
-            <option value="dark moody charcoal studio background, subtle vignette">Dark Charcoal Studio</option>
-          </select>
-        </label>
-
-        <label class="input-group">
           <span>Isi Prompt</span>
-          <textarea id="prompt-body" rows="5" required placeholder="Tulis isi prompt lengkap..."></textarea>
+          <textarea id="promptContentInput" placeholder="Tulis prompt lengkap di sini..." required></textarea>
         </label>
 
         <div class="sheet-footer">
-          <button type="button" id="btn-polish-ai" class="btn-soft">Poles dengan AI</button>
-          <button type="button" id="btn-cancel-modal" class="btn-soft">Batal</button>
-          <button type="submit" class="btn-dark">Simpan</button>
+          <button type="button" class="btn-soft" id="cancelPromptModalBtn">Batal</button>
+          <button type="submit" class="btn-dark">Simpan Prompt</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- Toast Notifikasi -->
+  <div class="toast" id="toastEl">Disalin</div>
 
-  <script src="./app.js"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
