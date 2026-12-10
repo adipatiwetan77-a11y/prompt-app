@@ -1,8 +1,8 @@
 const STORAGE_KEYS = {
-  PROMPTS: "prompt_studio_prompts_v1",
-  ADMIN_UNLOCKED: "prompt_studio_admin_unlocked_v1",
-  GEMINI_KEY: "prompt_studio_gemini_api_key_v1",
-  COMPOSER_DRAFT: "prompt_studio_composer_draft_v1"
+  PROMPTS: "prompt_studio_prompts_v2",
+  ADMIN_UNLOCKED: "prompt_studio_admin_unlocked_v2",
+  GEMINI_KEY: "prompt_studio_gemini_api_key_v2",
+  COMPOSER_DRAFT: "prompt_studio_composer_draft_v2"
 };
 
 const ADMIN_PIN = "12345678";
@@ -94,6 +94,7 @@ let draftMedia = {
 const modeStatusText = document.getElementById("modeStatusText");
 const promptCountBadge = document.getElementById("promptCountBadge");
 const adminToggleBtn = document.getElementById("adminToggleBtn");
+const topExitAdminBtn = document.getElementById("topExitAdminBtn");
 const adminPanel = document.getElementById("adminPanel");
 const lockAdminBtn = document.getElementById("lockAdminBtn");
 const geminiApiKeyInput = document.getElementById("geminiApiKeyInput");
@@ -454,6 +455,21 @@ function setActiveNav(activeBtn) {
   activeBtn?.classList.add("active");
 }
 
+function exitAdminMode() {
+  state.isAdmin = false;
+  try {
+    localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, "0");
+    localStorage.removeItem("prompt_studio_admin_unlocked_v1");
+  } catch {
+    // Abaikan jika penyimpanan diblokir
+  }
+  if (adminPanel) adminPanel.style.display = "none";
+  closePromptModal();
+  closePinModal();
+  syncAdminUI();
+  showToast("Keluar dari Mode Admin");
+}
+
 function syncAdminUI() {
   if (modeStatusText) {
     modeStatusText.textContent = state.isAdmin
@@ -461,10 +477,13 @@ function syncAdminUI() {
       : "Mode User · Kopas & Racik";
   }
   if (adminToggleBtn) {
-    adminToggleBtn.textContent = state.isAdmin ? "Admin Aktif" : "Admin";
+    adminToggleBtn.textContent = state.isAdmin ? "Panel Admin" : "Admin";
+  }
+  if (topExitAdminBtn) {
+    topExitAdminBtn.style.display = state.isAdmin ? "inline-flex" : "none";
   }
   if (adminPanel) {
-    adminPanel.style.display = state.isAdmin ? "block" : "none";
+    adminPanel.style.display = state.isAdmin ? adminPanel.style.display : "none";
   }
   if (polishPromptBtn) {
     polishPromptBtn.style.display = state.isAdmin ? "inline-flex" : "none";
@@ -940,18 +959,16 @@ mediaViewerBackdrop?.addEventListener("click", (e) => {
 // Event Admin & PIN
 adminToggleBtn?.addEventListener("click", () => {
   if (state.isAdmin) {
-    adminPanel.style.display = adminPanel.style.display === "none" ? "block" : "none";
+    if (adminPanel) {
+      adminPanel.style.display = adminPanel.style.display === "none" ? "block" : "none";
+    }
   } else {
     openPinModal();
   }
 });
 
-lockAdminBtn?.addEventListener("click", () => {
-  state.isAdmin = false;
-  localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, "0");
-  syncAdminUI();
-  showToast("Admin dikunci");
-});
+topExitAdminBtn?.addEventListener("click", exitAdminMode);
+lockAdminBtn?.addEventListener("click", exitAdminMode);
 
 closePinModalBtn?.addEventListener("click", closePinModal);
 cancelPinBtn?.addEventListener("click", closePinModal);
@@ -965,6 +982,7 @@ pinForm?.addEventListener("submit", (e) => {
   if (pin === ADMIN_PIN) {
     state.isAdmin = true;
     localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, "1");
+    if (adminPanel) adminPanel.style.display = "block";
     closePinModal();
     syncAdminUI();
     showToast("Mode Admin aktif");
@@ -1155,8 +1173,10 @@ navCopyTopBtn?.addEventListener("click", async () => {
 navAdminBtn?.addEventListener("click", () => {
   setActiveNav(navAdminBtn);
   if (state.isAdmin) {
-    adminPanel.style.display = "block";
-    adminPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (adminPanel) {
+      adminPanel.style.display = "block";
+      adminPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   } else {
     openPinModal();
   }
