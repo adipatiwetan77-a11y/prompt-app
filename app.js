@@ -692,11 +692,18 @@ function renderPromptList() {
       const ai1 = item.ai1Data || "";
       const ai2 = item.ai2Data || "";
       const refText = (item.referencePrompt || "").trim();
+      const mainPromptText = (item.content || "").trim();
 
-      const hasExtraDetail = Boolean(foto2 || ai1 || ai2 || refText || (item.note || "").trim());
+      const hasMoreContent = Boolean(mainPromptText || refText || foto2 || ai1 || ai2 || (item.note || "").trim());
+
       const moreBtnInFoto1 =
-        foto1 && hasExtraDetail
+        foto1 && hasMoreContent
           ? `<button type="button" class="mini-btn photo1-more-btn" data-action="open-detail" data-id="${escapeHtml(item.id)}">More</button>`
+          : "";
+
+      const moreBtnFallback =
+        !foto1 && hasMoreContent
+          ? `<button type="button" class="mini-btn card-more-fallback" data-action="open-detail" data-id="${escapeHtml(item.id)}">More</button>`
           : "";
 
       let inputRefsBlock = "";
@@ -749,13 +756,7 @@ function renderPromptList() {
           </div>
           <h3>${escapeHtml(item.title)}</h3>
           ${inputRefsBlock}
-          <div class="racikan-box">
-            <div class="racikan-box-head">
-              <span>Prompt Jadi (${escapeHtml(typeLabel)})</span>
-              <button type="button" class="mini-btn" data-action="copy" data-id="${escapeHtml(item.id)}">Salin</button>
-            </div>
-            <div class="racikan-box-body">${escapeHtml((item.content || "").trim())}</div>
-          </div>
+          ${moreBtnFallback}
           ${noteBlock}
           ${adminButtons ? `<div class="card-actions">${adminButtons}</div>` : ""}
         </article>
