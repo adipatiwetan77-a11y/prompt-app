@@ -334,41 +334,41 @@ body {
   line-height: 1.35;
 }
 
-/* Kotak Prompt Box + Tombol More & Salin */
-.prompt-box {
+/* Kotak Racikan Prompt (mirip kolom input pembuatan prompt, hanya tombol Salin) */
+.racikan-box {
   margin: 0;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-main);
   overflow: hidden;
 }
 
-.prompt-box-head {
+.racikan-box-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 7px 10px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
   font-size: 11.5px;
   font-weight: 700;
   color: var(--text-muted);
 }
 
-.prompt-box-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.prompt-box-body {
-  padding: 9px 10px;
+.racikan-box-body {
+  padding: 10px 11px;
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text-main);
   word-break: break-word;
   white-space: pre-wrap;
+}
+
+/* Tombol More di bawah Foto 1 */
+.photo1-more-btn {
+  align-self: flex-start;
+  margin-top: 2px;
 }
 
 /* Dua Foto Berdampingan Kiri-Kanan (Input Referensi & Hasil AI) */
