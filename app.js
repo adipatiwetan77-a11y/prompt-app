@@ -78,8 +78,7 @@ let state = {
   isAdmin: false,
   selectedType: "all",
   selectedCategory: "Semua",
-  searchQuery: "",
-  expandedIds: {}
+  searchQuery: ""
 };
 
 let draftMedia = {
@@ -169,6 +168,13 @@ const ai2NoteInput = document.getElementById("ai2NoteInput");
 
 const promptNoteInput = document.getElementById("promptNoteInput");
 const promptResultUrlInput = document.getElementById("promptResultUrlInput");
+
+// Modal Detail Keseluruhan Kartu
+const detailModalBackdrop = document.getElementById("detailModalBackdrop");
+const detailModalTitle = document.getElementById("detailModalTitle");
+const detailModalBody = document.getElementById("detailModalBody");
+const closeDetailModalBtn = document.getElementById("closeDetailModalBtn");
+const closeDetailModalFooterBtn = document.getElementById("closeDetailModalFooterBtn");
 
 // Modal Lihat Foto Utuh
 const mediaViewerBackdrop = document.getElementById("mediaViewerBackdrop");
@@ -370,22 +376,6 @@ bindRemoveSlotBtn(removeFoto2Btn, foto2FileInput, "foto2Data");
 bindRemoveSlotBtn(removeAi1Btn, ai1FileInput, "ai1Data");
 bindRemoveSlotBtn(removeAi2Btn, ai2FileInput, "ai2Data");
 
-function isCardExpanded(id) {
-  return Boolean(state.expandedIds && state.expandedIds[id]);
-}
-
-function shouldTruncateText(text = "", maxChars = 150) {
-  return String(text || "").trim().length > maxChars;
-}
-
-function formatTruncatedText(text = "", maxChars = 150) {
-  const clean = String(text || "").trim();
-  if (clean.length <= maxChars) return clean;
-  const cut = clean.slice(0, maxChars).trimEnd();
-  const lastSpace = cut.lastIndexOf(" ");
-  return (lastSpace > 80 ? cut.slice(0, lastSpace) : cut) + "...";
-}
-
 function setActiveNav(activeBtn) {
   [navHomeBtn, navSearchBtn, navCopyTopBtn, navAdminBtn].forEach((btn) => {
     btn?.classList.remove("active");
@@ -514,6 +504,116 @@ function closeMediaViewer() {
   mediaViewerBackdrop?.classList.remove("open");
 }
 
+function openDetailModal(item) {
+  if (!detailModalBackdrop || !detailModalTitle || !detailModalBody || !item) return;
+
+  const typeLabel = item.type === "video" ? "Video" : "Image";
+  const defaultUrl = pickSafeUrl(item.resultUrl);
+  const foto1Url = pickSafeUrl(item.foto1Url, defaultUrl);
+  const foto2Url = pickSafeUrl(item.foto2Url, defaultUrl);
+  const ai1Url = pickSafeUrl(item.ai1Url, defaultUrl);
+  const ai2Url = pickSafeUrl(item.ai2Url, defaultUrl);
+
+  const foto1 = item.foto1Data || "";
+  const foto2 = item.foto2Data || item.imageData || "";
+  const ai1 = item.ai1Data || "";
+  const ai2 = item.ai2Data || "";
+  const refText = (item.referencePrompt || "").trim();
+
+  detailModalTitle.textContent = item.title || "Detail Prompt";
+
+  const photosHtml =
+    foto1 || foto2
+      ? `
+        <div class="compare-strip">
+          ${
+            foto1
+              ? `<div class="compare-tile">
+                  <span class="compare-label">Foto 1 · Master</span>
+                  ${renderCompressedPhotoThumb(foto1, "Foto 1 Master", item.title, foto1Url, "view-foto1")}
+                </div>`
+              : ""
+          }
+          ${
+            foto2
+              ? `<div class="compare-tile">
+                  <span class="compare-label">Foto 2 · Referensi</span>
+                  ${renderCompressedPhotoThumb(foto2, "Foto 2 Referensi", item.title, foto2Url, "view-foto2")}
+                </div>`
+              : ""
+          }
+        </div>
+      `
+      : "";
+
+  const aiCompareHtml =
+    ai1 || ai2
+      ? `
+        <div class="ai-compare-box">
+          <div class="ai-compare-title">Hasil dari Prompt &amp; Referensi yang Sama (Bisa Berbeda per AI)</div>
+          <div class="compare-strip">
+            ${
+              ai1
+                ? `<div class="compare-tile">
+                    <span class="compare-label">Hasil Gemini</span>
+                    ${renderCompressedPhotoThumb(ai1, "Hasil Gemini", item.title, ai1Url, "view-ai1")}
+                    ${(item.ai1Note || "").trim() ? `<p class="compare-caption">${escapeHtml(item.ai1Note.trim())}</p>` : ""}
+                  </div>`
+                : ""
+            }
+            ${
+              ai2
+                ? `<div class="compare-tile">
+                    <span class="compare-label">Hasil ChatGPT</span>
+                    ${renderCompressedPhotoThumb(ai2, "Hasil ChatGPT", item.title, ai2Url, "view-ai2")}
+                    ${(item.ai2Note || "").trim() ? `<p class="compare-caption">${escapeHtml(item.ai2Note.trim())}</p>` : ""}
+                  </div>`
+                : ""
+            }
+          </div>
+        </div>
+      `
+      : "";
+
+  const refHtml = refText
+    ? `
+      <div class="racikan-box">
+        <div class="racikan-box-head">
+          <span>Prompt Referensi</span>
+          <button type="button" class="mini-btn" data-detail-copy="ref">Salin</button>
+        </div>
+        <div class="racikan-box-body">${escapeHtml(refText)}</div>
+      </div>
+    `
+    : "";
+
+  detailModalBody.innerHTML = `
+    <div class="card-meta">${escapeHtml(item.category)} · ${escapeHtml(typeLabel)}</div>
+    ${photosHtml}
+    <div class="racikan-box">
+      <div class="racikan-box-head">
+        <span>Prompt Jadi (${escapeHtml(typeLabel)})</span>
+        <button type="button" class="mini-btn" data-detail-copy="main">Salin</button>
+      </div>
+      <div class="racikan-box-body">${escapeHtml((item.content || "").trim())}</div>
+    </div>
+    ${refHtml}
+    ${aiCompareHtml}
+    <div class="card-note">
+      ${(item.note || "").trim() ? `<div class="card-note-custom"><strong>Catatan:</strong> ${escapeHtml(item.note.trim())}</div>` : ""}
+      <div class="card-note-fixed">${escapeHtml(USER_NOTE)}</div>
+    </div>
+  `;
+
+  detailModalBackdrop.dataset.activeId = item.id;
+  detailModalBackdrop.classList.add("open");
+}
+
+function closeDetailModal() {
+  detailModalBackdrop?.classList.remove("open");
+  if (detailModalBackdrop) detailModalBackdrop.dataset.activeId = "";
+}
+
 function getFilteredPrompts() {
   const q = (state.searchQuery || "").trim().toLowerCase();
   return state.prompts.filter((item) => {
@@ -586,31 +686,18 @@ function renderPromptList() {
       const defaultUrl = pickSafeUrl(item.resultUrl);
       const foto1Url = pickSafeUrl(item.foto1Url, defaultUrl);
       const foto2Url = pickSafeUrl(item.foto2Url, defaultUrl);
-      const ai1Url = pickSafeUrl(item.ai1Url, defaultUrl);
-      const ai2Url = pickSafeUrl(item.ai2Url, defaultUrl);
-
-      const expanded = isCardExpanded(item.id);
-      const contentText = (item.content || "").trim();
-      const canExpandContent = shouldTruncateText(contentText, 150);
-      const displayedContent = expanded
-        ? contentText
-        : formatTruncatedText(contentText, 150);
-
-      const refText = (item.referencePrompt || "").trim();
-      const canExpandRef = shouldTruncateText(refText, 120);
-      const displayedRef = expanded
-        ? refText
-        : formatTruncatedText(refText, 120);
-
-      const hasMoreToggle = canExpandContent || canExpandRef;
-      const moreButtonHtml = hasMoreToggle
-        ? `<button type="button" class="mini-btn prompt-toggle-btn" data-action="toggle-more" data-id="${escapeHtml(item.id)}">${expanded ? "Tutup" : "More"}</button>`
-        : "";
 
       const foto1 = item.foto1Data || "";
       const foto2 = item.foto2Data || item.imageData || "";
       const ai1 = item.ai1Data || "";
       const ai2 = item.ai2Data || "";
+      const refText = (item.referencePrompt || "").trim();
+
+      const hasExtraDetail = Boolean(foto2 || ai1 || ai2 || refText || (item.note || "").trim());
+      const moreBtnInFoto1 =
+        foto1 && hasExtraDetail
+          ? `<button type="button" class="mini-btn photo1-more-btn" data-action="open-detail" data-id="${escapeHtml(item.id)}">More</button>`
+          : "";
 
       let inputRefsBlock = "";
       if (foto1 || foto2) {
@@ -621,6 +708,7 @@ function renderPromptList() {
                 ? `<div class="compare-tile">
                     <span class="compare-label">Foto 1 · Master</span>
                     ${renderCompressedPhotoThumb(foto1, "Foto 1 Master", item.title, foto1Url, "view-foto1")}
+                    ${moreBtnInFoto1}
                   </div>`
                 : ""
             }
@@ -635,54 +723,6 @@ function renderPromptList() {
           </div>
         `;
       }
-
-      let aiResultsBlock = "";
-      if (ai1 || ai2) {
-        const ai1Caption = (item.ai1Note || "").trim()
-          ? `<p class="compare-caption">${escapeHtml(item.ai1Note.trim())}</p>`
-          : "";
-        const ai2Caption = (item.ai2Note || "").trim()
-          ? `<p class="compare-caption">${escapeHtml(item.ai2Note.trim())}</p>`
-          : "";
-
-        aiResultsBlock = `
-          <div class="ai-compare-box">
-            <div class="ai-compare-title">Hasil dari Prompt &amp; Referensi yang Sama (Bisa Berbeda per AI)</div>
-            <div class="compare-strip">
-              ${
-                ai1
-                  ? `<div class="compare-tile">
-                      <span class="compare-label">Hasil Gemini</span>
-                      ${renderCompressedPhotoThumb(ai1, "Hasil Gemini", item.title, ai1Url, "view-ai1")}
-                      ${ai1Caption}
-                    </div>`
-                  : ""
-              }
-              ${
-                ai2
-                  ? `<div class="compare-tile">
-                      <span class="compare-label">Hasil ChatGPT</span>
-                      ${renderCompressedPhotoThumb(ai2, "Hasil ChatGPT", item.title, ai2Url, "view-ai2")}
-                      ${ai2Caption}
-                    </div>`
-                  : ""
-              }
-            </div>
-          </div>
-        `;
-      }
-
-      const refBoxBlock = refText
-        ? `
-          <div class="prompt-box prompt-box-ref">
-            <div class="prompt-box-head">
-              <span>Prompt Referensi</span>
-              <button type="button" class="mini-btn" data-action="copy-ref" data-id="${escapeHtml(item.id)}">Salin</button>
-            </div>
-            <div class="prompt-box-body">${escapeHtml(displayedRef)}</div>
-          </div>
-        `
-        : "";
 
       const customNoteHtml = (item.note || "").trim()
         ? `<div class="card-note-custom"><strong>Catatan:</strong> ${escapeHtml(item.note.trim())}</div>`
@@ -709,18 +749,13 @@ function renderPromptList() {
           </div>
           <h3>${escapeHtml(item.title)}</h3>
           ${inputRefsBlock}
-          <div class="prompt-box">
-            <div class="prompt-box-head">
+          <div class="racikan-box">
+            <div class="racikan-box-head">
               <span>Prompt Jadi (${escapeHtml(typeLabel)})</span>
-              <div class="prompt-box-actions">
-                ${moreButtonHtml}
-                <button type="button" class="mini-btn" data-action="copy" data-id="${escapeHtml(item.id)}">Salin</button>
-              </div>
+              <button type="button" class="mini-btn" data-action="copy" data-id="${escapeHtml(item.id)}">Salin</button>
             </div>
-            <div class="prompt-box-body">${escapeHtml(displayedContent)}</div>
+            <div class="racikan-box-body">${escapeHtml((item.content || "").trim())}</div>
           </div>
-          ${refBoxBlock}
-          ${aiResultsBlock}
           ${noteBlock}
           ${adminButtons ? `<div class="card-actions">${adminButtons}</div>` : ""}
         </article>
@@ -770,31 +805,55 @@ promptList?.addEventListener("click", async (e) => {
   const item = state.prompts.find((p) => p.id === id);
   if (!item) return;
 
-  if (action === "toggle-more") {
-    state.expandedIds[id] = !isCardExpanded(id);
-    renderPromptList();
+  if (action === "open-detail") {
+    openDetailModal(item);
   } else if (action === "copy") {
     const label = item.type === "video" ? "Disalin (Video)" : "Disalin (Image)";
     await copyToClipboard(item.content, label);
-  } else if (action === "copy-ref") {
-    await copyToClipboard(item.referencePrompt || "", "Disalin (Referensi)");
   } else if (action === "view-foto1") {
     openMediaViewer(`${item.title} · Foto 1 (Master)`, item.foto1Data || "");
   } else if (action === "view-foto2") {
     openMediaViewer(`${item.title} · Foto 2 (Referensi)`, item.foto2Data || item.imageData || "");
-  } else if (action === "view-ai1") {
-    openMediaViewer(`${item.title} · Hasil Gemini`, item.ai1Data || "");
-  } else if (action === "view-ai2") {
-    openMediaViewer(`${item.title} · Hasil ChatGPT`, item.ai2Data || "");
   } else if (action === "edit" && state.isAdmin) {
     openPromptModal(item);
   } else if (action === "delete" && state.isAdmin) {
     state.prompts = state.prompts.filter((p) => p.id !== id);
-    delete state.expandedIds[id];
     savePrompts();
     renderSummary();
     renderPromptList();
     showToast("Prompt dihapus");
+  }
+});
+
+// Event Modal Detail Keseluruhan Kartu
+closeDetailModalBtn?.addEventListener("click", closeDetailModal);
+closeDetailModalFooterBtn?.addEventListener("click", closeDetailModal);
+detailModalBackdrop?.addEventListener("click", (e) => {
+  if (e.target === detailModalBackdrop) closeDetailModal();
+});
+
+detailModalBody?.addEventListener("click", async (e) => {
+  const id = detailModalBackdrop?.dataset.activeId;
+  const item = state.prompts.find((p) => p.id === id);
+  if (!item) return;
+
+  const copyBtn = e.target.closest("[data-detail-copy]");
+  if (copyBtn) {
+    if (copyBtn.dataset.detailCopy === "main") {
+      await copyToClipboard(item.content, item.type === "video" ? "Disalin (Video)" : "Disalin (Image)");
+    } else if (copyBtn.dataset.detailCopy === "ref") {
+      await copyToClipboard(item.referencePrompt || "", "Disalin (Referensi)");
+    }
+    return;
+  }
+
+  const viewTrigger = e.target.closest("[data-action]");
+  if (viewTrigger) {
+    const act = viewTrigger.dataset.action;
+    if (act === "view-foto1") openMediaViewer(`${item.title} · Foto 1 (Master)`, item.foto1Data || "");
+    else if (act === "view-foto2") openMediaViewer(`${item.title} · Foto 2 (Referensi)`, item.foto2Data || item.imageData || "");
+    else if (act === "view-ai1") openMediaViewer(`${item.title} · Hasil Gemini`, item.ai1Data || "");
+    else if (act === "view-ai2") openMediaViewer(`${item.title} · Hasil ChatGPT`, item.ai2Data || "");
   }
 });
 
