@@ -109,12 +109,12 @@ const uploadPreviewImg = document.getElementById("uploadPreviewImg");
 const removeUploadedImageBtn = document.getElementById("removeUploadedImageBtn");
 const promptResultUrlInput = document.getElementById("promptResultUrlInput");
 
-// Modal Lihat Hasil Utuh
+// Modal Lihat Foto Utuh
 const mediaViewerBackdrop = document.getElementById("mediaViewerBackdrop");
 const mediaViewerTitle = document.getElementById("mediaViewerTitle");
 const closeMediaViewerBtn = document.getElementById("closeMediaViewerBtn");
+const closeMediaViewerSecondBtn = document.getElementById("closeMediaViewerSecondBtn");
 const mediaViewerImg = document.getElementById("mediaViewerImg");
-const mediaViewerFooter = document.getElementById("mediaViewerFooter");
 
 // Toast
 const toastEl = document.getElementById("toastEl");
@@ -343,7 +343,7 @@ function closePinModal() {
 }
 
 function openPromptModal(existing = null) {
-  if (!promptModalBackdrop) return;
+  if (!promptModalBackdrop || !state.isAdmin) return;
   if (promptImageFileInput) promptImageFileInput.value = "";
 
   if (existing) {
@@ -376,31 +376,11 @@ function closePromptModal() {
 }
 
 function openMediaViewer(item) {
-  if (!mediaViewerBackdrop || !mediaViewerImg || !mediaViewerTitle || !mediaViewerFooter) return;
-  const safeUrl = isSafeUrl(item.resultUrl) ? item.resultUrl.trim() : "";
-  const displayImg = item.imageData || (item.type === "image" && safeUrl ? safeUrl : "");
+  if (!mediaViewerBackdrop || !mediaViewerImg || !mediaViewerTitle) return;
+  if (!item.imageData) return;
 
   mediaViewerTitle.textContent = item.title || "Hasil Utuh";
-
-  if (displayImg) {
-    mediaViewerImg.src = displayImg;
-    mediaViewerImg.style.display = "block";
-  } else {
-    mediaViewerImg.removeAttribute("src");
-    mediaViewerImg.style.display = "none";
-  }
-
-  mediaViewerFooter.innerHTML = safeUrl
-    ? `
-      <button type="button" class="btn-soft" id="closeMediaViewerSecondBtn">Tutup</button>
-      <a class="btn-dark link-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Buka Link Hasil</a>
-    `
-    : `<button type="button" class="btn-dark" id="closeMediaViewerSecondBtn">Tutup</button>`;
-
-  document
-    .getElementById("closeMediaViewerSecondBtn")
-    ?.addEventListener("click", closeMediaViewer);
-
+  mediaViewerImg.src = item.imageData;
   mediaViewerBackdrop.classList.add("open");
 }
 
@@ -457,22 +437,23 @@ function renderPromptList() {
     .map((item) => {
       const typeLabel = item.type === "video" ? "Video" : "Image";
       const safeUrl = isSafeUrl(item.resultUrl) ? item.resultUrl.trim() : "";
-      const thumbSrc = item.imageData || (item.type === "image" && safeUrl ? safeUrl : "");
 
-      const mediaBlock = thumbSrc
-        ? `
-          <div class="result-thumb-box" data-action="view-full" data-id="${escapeHtml(item.id)}">
-            <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(item.title)}" loading="lazy" />
-          </div>
-        `
-        : "";
-
-      const fullViewButton =
-        thumbSrc || safeUrl
-          ? `<button type="button" data-action="view-full" data-id="${escapeHtml(item.id)}">${
-              safeUrl ? "Buka Link / Utuh" : "Lihat Utuh"
-            }</button>`
-          : "";
+      let mediaBlock = "";
+      if (item.imageData) {
+        if (safeUrl) {
+          mediaBlock = `
+            <a class="result-thumb-box" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Buka hasil ${escapeHtml(item.title)}">
+              <img src="${escapeHtml(item.imageData)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+            </a>
+          `;
+        } else {
+          mediaBlock = `
+            <div class="result-thumb-box" data-action="view-full" data-id="${escapeHtml(item.id)}">
+              <img src="${escapeHtml(item.imageData)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+            </div>
+          `;
+        }
+      }
 
       const adminButtons = state.isAdmin
         ? `
@@ -492,7 +473,6 @@ function renderPromptList() {
           <div class="card-actions">
             <button type="button" data-action="copy" data-id="${escapeHtml(item.id)}">Kopas</button>
             <button type="button" data-action="use" data-id="${escapeHtml(item.id)}">Pakai ke Racikan</button>
-            ${fullViewButton}
             ${adminButtons}
           </div>
         </article>
@@ -667,6 +647,7 @@ promptList?.addEventListener("click", async (e) => {
 
 // Event Viewer Modal
 closeMediaViewerBtn?.addEventListener("click", closeMediaViewer);
+closeMediaViewerSecondBtn?.addEventListener("click", closeMediaViewer);
 mediaViewerBackdrop?.addEventListener("click", (e) => {
   if (e.target === mediaViewerBackdrop) closeMediaViewer();
 });
