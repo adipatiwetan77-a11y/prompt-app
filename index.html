@@ -14,7 +14,7 @@
         <div class="brand-badge">P</div>
         <div style="min-width: 0;">
           <h1 class="brand-title">Prompt Studio</h1>
-          <p class="brand-sub" id="modeStatusText">Mode User · Kopas &amp; Racik</p>
+          <p class="brand-sub" id="modeStatusText">Mode User · Prompt Jadi</p>
         </div>
       </div>
 
@@ -33,21 +33,10 @@
       </div>
 
       <div class="admin-grid">
-        <label class="input-group">
-          <span>Gemini API Key (Opsional · untuk poles prompt AI)</span>
-          <input
-            type="password"
-            id="geminiApiKeyInput"
-            placeholder="Tempel Gemini API Key di sini..."
-            autocomplete="off"
-          />
-        </label>
-
         <div class="upload-meta" id="storageUsageText">Penyimpanan lokal: menghitung...</div>
 
         <div class="admin-actions">
-          <button type="button" class="btn-dark" id="saveApiKeyBtn">Simpan Key</button>
-          <button type="button" class="btn-soft" id="openAddPromptBtn">+ Tambah Prompt</button>
+          <button type="button" class="btn-dark" id="openAddPromptBtn">+ Tambah Prompt</button>
           <button type="button" class="btn-soft" id="exportDataBtn">Backup JSON</button>
           <button type="button" class="btn-soft" id="importDataBtn">Restore JSON</button>
           <input type="file" id="importFileInput" accept=".json,application/json" style="display: none;" />
@@ -55,109 +44,17 @@
       </div>
     </section>
 
-    <!-- Hero & Composer Area Depan (Home) -->
+    <!-- Header Ringkas & Filter Tipe -->
     <section class="hero-box" id="homeSection">
-      <h2 class="hero-title">AI Prompt Library</h2>
+      <h2 class="hero-title">Prompt Jadi Siap Pakai</h2>
       <p class="hero-desc">
-        Pilih Image / Video untuk salin prompt final siap pakai, atau racik ide dengan preset &amp; referensi foto.
+        Pilih Image atau Video, lalu salin prompt jadi langsung di kotak yang tersedia.
       </p>
 
       <div class="mode-pills" id="typeFilterPills">
         <button type="button" class="mode-pill active" data-type="all">Semua</button>
         <button type="button" class="mode-pill" data-type="image">Image</button>
         <button type="button" class="mode-pill" data-type="video">Video</button>
-      </div>
-
-      <div class="composer-card">
-        <label class="input-group">
-          <span>Ide Dasar / Subjek</span>
-          <textarea
-            class="composer-textarea"
-            id="composerIdeaInput"
-            placeholder="Contoh: Gadis indo umur 18 tahun, kulit natural pori halus, memakai blouse krem..."
-          ></textarea>
-        </label>
-
-        <div class="composer-presets">
-          <select id="angleSelect" aria-label="Preset Camera Angle">
-            <option value="">-- Camera Angle --</option>
-            <option value="eye-level medium shot">Eye-level Medium</option>
-            <option value="close-up portrait">Close-up Portrait</option>
-            <option value="medium close-up">Medium Close-up</option>
-            <option value="full body fashion shot">Full Body Shot</option>
-            <option value="slightly high angle">Slightly High Angle</option>
-            <option value="low angle dynamic shot">Low Angle Dynamic</option>
-            <option value="over-the-shoulder shot">Over-the-Shoulder</option>
-            <option value="three-quarter side angle">Three-Quarter Angle</option>
-            <option value="wide cinematic establishing shot">Wide Establishing</option>
-          </select>
-
-          <select id="lightingSelect" aria-label="Preset Lighting">
-            <option value="">-- Lighting --</option>
-            <option value="soft natural window light">Natural Window</option>
-            <option value="golden hour sunlight">Golden Hour</option>
-            <option value="soft studio key light">Soft Studio</option>
-            <option value="dramatic rim lighting">Dramatic Rim</option>
-            <option value="cinematic moody lighting">Cinematic Moody</option>
-            <option value="bright daylight outdoor light">Bright Daylight</option>
-            <option value="warm ambient indoor lamp light">Warm Ambient</option>
-            <option value="soft diffused beauty lighting">Diffused Beauty</option>
-          </select>
-
-          <select id="backgroundSelect" aria-label="Preset Background">
-            <option value="">-- Background --</option>
-            <option value="clean white photography studio background">White Studio</option>
-            <option value="minimalist dark studio backdrop">Dark Studio</option>
-            <option value="modern aesthetic cafe interior">Modern Cafe</option>
-            <option value="urban street bokeh background">Urban Street</option>
-            <option value="lush green outdoor garden">Green Garden</option>
-            <option value="cozy bedroom natural interior">Cozy Interior</option>
-            <option value="solid chroma key green screen background">Green Screen</option>
-            <option value="soft neutral architectural wall">Neutral Wall</option>
-          </select>
-
-          <select id="photoRefPresetSelect" aria-label="Preset Referensi Foto 1 & Foto 2">
-            <option value="">-- Referensi Foto 1 &amp; 2 --</option>
-            <option value="Gunakan Foto 1 sebagai subjek/wajah master yang konsisten, dan salin hanya bajunya saja dari Foto 2 (potongan, warna, dan detail kain) tanpa mengubah identitas wajah/tubuh Foto 1">
-              Foto 1 Master · Foto 2 Salin Baju
-            </option>
-            <option value="Gunakan Foto 1 sebagai subjek/wajah master yang konsisten, dan salin hanya pose/gerakan tubuhnya saja dari Foto 2">
-              Foto 1 Master · Foto 2 Salin Pose
-            </option>
-            <option value="Gunakan Foto 1 sebagai subjek/wajah master yang konsisten, dan salin hanya latar/suasana tempatnya saja dari Foto 2">
-              Foto 1 Master · Foto 2 Salin Background
-            </option>
-          </select>
-
-          <button type="button" class="btn-dark" id="polishPromptBtn">Poles dengan AI</button>
-        </div>
-
-        <label class="input-group" style="margin-top: 10px;">
-          <span>Detail Referensi Foto 1 &amp; Foto 2 (Opsional)</span>
-          <input
-            type="text"
-            id="composerRefDetailInput"
-            placeholder="Contoh: Foto 1 tetap wajah &amp; rambut, Foto 2 ambil kemeja kotak saja..."
-          />
-        </label>
-
-        <!-- Kotak Hasil / Pratinjau + Tombol Salin di bawahnya -->
-        <div class="preview-box" id="composerPreviewBox">
-          <div class="preview-head">
-            <span>Hasil Racikan Prompt</span>
-            <button type="button" class="mini-btn" id="clearPreviewBtn">Bersihkan</button>
-          </div>
-          <div
-            class="preview-output"
-            id="promptPreviewText"
-            contenteditable="true"
-            spellcheck="false"
-            data-placeholder="Hasil racikan prompt akan muncul di sini..."
-          ></div>
-          <div class="preview-actions">
-            <button type="button" class="btn-dark" id="copyPreviewBtn">Salin Hasil</button>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -167,7 +64,7 @@
         type="search"
         class="search-box"
         id="searchInput"
-        placeholder="Cari judul, referensi, keterangan, atau isi prompt..."
+        placeholder="Cari judul, catatan, atau isi prompt jadi..."
       />
       <div class="category-scroll" id="categoryChips">
         <button type="button" class="cat-chip active" data-category="Semua">Semua</button>
@@ -181,7 +78,7 @@
     <!-- Ringkasan Kategori -->
     <section class="summary-card" id="categorySummary"></section>
 
-    <!-- Daftar Kartu Prompt -->
+    <!-- Daftar Kartu Prompt Jadi -->
     <main class="prompt-grid" id="promptList"></main>
   </div>
 
@@ -213,18 +110,18 @@
     </div>
   </div>
 
-  <!-- Modal Tambah / Edit Prompt (Khusus Admin) -->
+  <!-- Modal Tambah / Edit Prompt Jadi (Khusus Admin) -->
   <div class="modal-backdrop" id="promptModalBackdrop">
     <div class="modal-sheet">
       <div class="sheet-header">
-        <h3 id="promptModalTitle">Tambah Prompt</h3>
+        <h3 id="promptModalTitle">Tambah Prompt Jadi</h3>
         <button type="button" class="close-btn" id="closePromptModalBtn">✕</button>
       </div>
       <form class="sheet-form" id="promptForm">
         <input type="hidden" id="editPromptId" />
         <label class="input-group">
           <span>Judul Prompt</span>
-          <input type="text" id="promptTitleInput" placeholder="Contoh: Perbandingan Hasil Gemini vs ChatGPT" required />
+          <input type="text" id="promptTitleInput" placeholder="Contoh: Edit Foto Ganti Pakaian (Foto 1 &amp; Foto 2)" required />
         </label>
 
         <div class="two-col">
@@ -247,17 +144,14 @@
           </label>
         </div>
 
-        <div class="input-group">
-          <div class="label-row">
-            <span>Isi Prompt (Final · Sama untuk Kedua AI)</span>
-            <button type="button" class="mini-btn" id="fillFromComposerBtn">Ambil dari Racikan</button>
-          </div>
-          <textarea id="promptContentInput" placeholder="Tulis prompt jadi / final di sini..." required></textarea>
-        </div>
+        <label class="input-group">
+          <span>Isi Prompt Jadi (Siap Copy Paste)</span>
+          <textarea id="promptContentInput" placeholder="Tulis prompt jadi di sini..." required></textarea>
+        </label>
 
         <div class="input-group">
           <div class="label-row">
-            <span>Prompt Referensi (Opsional)</span>
+            <span>Prompt Referensi / Tambahan (Opsional)</span>
             <button type="button" class="mini-btn" id="fillRefTemplateBtn">Template Foto 1 &amp; 2</button>
           </div>
           <textarea
@@ -343,7 +237,7 @@
         </div>
 
         <label class="input-group">
-          <span>Keterangan Tambahan (Opsional · Bisa Diubah Tiap Prompt)</span>
+          <span>Catatan untuk User (Opsional)</span>
           <input
             type="text"
             id="promptNoteInput"
