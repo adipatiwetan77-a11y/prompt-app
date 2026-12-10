@@ -223,7 +223,7 @@
         <input type="hidden" id="editPromptId" />
         <label class="input-group">
           <span>Judul Prompt</span>
-          <input type="text" id="promptTitleInput" placeholder="Contoh: Studio Fashion Model" required />
+          <input type="text" id="promptTitleInput" placeholder="Contoh: Perbandingan Hasil Gemini vs ChatGPT" required />
         </label>
 
         <div class="two-col">
@@ -248,7 +248,7 @@
 
         <div class="input-group">
           <div class="label-row">
-            <span>Isi Prompt (Final)</span>
+            <span>Isi Prompt (Final · Sama untuk Kedua AI)</span>
             <button type="button" class="mini-btn" id="fillFromComposerBtn">Ambil dari Racikan</button>
           </div>
           <textarea id="promptContentInput" placeholder="Tulis prompt jadi / final di sini..." required></textarea>
@@ -265,27 +265,93 @@
           ></textarea>
         </div>
 
+        <!-- Input Foto 1 (Master) & Foto 2 (Referensi) + Link Tujuan Klik -->
+        <div class="two-col">
+          <div class="input-group">
+            <span>Foto 1 (Master · Dikompres)</span>
+            <input type="file" id="foto1FileInput" accept="image/*" />
+            <div class="upload-meta" id="foto1StatusText">Kosong</div>
+            <div class="upload-preview-wrap" id="foto1PreviewWrap" style="display: none;">
+              <img id="foto1PreviewImg" alt="Pratinjau Foto 1 Master" />
+              <button type="button" class="mini-btn" id="removeFoto1Btn">Hapus</button>
+            </div>
+            <input
+              type="url"
+              id="foto1LinkInput"
+              placeholder="Link saat Foto 1 diklik (https://...)"
+            />
+          </div>
+
+          <div class="input-group">
+            <span>Foto 2 (Referensi · Dikompres)</span>
+            <input type="file" id="foto2FileInput" accept="image/*" />
+            <div class="upload-meta" id="foto2StatusText">Kosong</div>
+            <div class="upload-preview-wrap" id="foto2PreviewWrap" style="display: none;">
+              <img id="foto2PreviewImg" alt="Pratinjau Foto 2 Referensi" />
+              <button type="button" class="mini-btn" id="removeFoto2Btn">Hapus</button>
+            </div>
+            <input
+              type="url"
+              id="foto2LinkInput"
+              placeholder="Link saat Foto 2 diklik (https://...)"
+            />
+          </div>
+        </div>
+
+        <!-- Input Hasil AI 1 (Gemini) & AI 2 (ChatGPT) + Link Tujuan Klik -->
+        <div class="two-col">
+          <div class="input-group">
+            <span>Hasil AI 1 (Gemini · Dikompres)</span>
+            <input type="file" id="ai1FileInput" accept="image/*" />
+            <div class="upload-meta" id="ai1StatusText">Kosong</div>
+            <div class="upload-preview-wrap" id="ai1PreviewWrap" style="display: none;">
+              <img id="ai1PreviewImg" alt="Pratinjau Hasil Gemini" />
+              <button type="button" class="mini-btn" id="removeAi1Btn">Hapus</button>
+            </div>
+            <input
+              type="url"
+              id="ai1LinkInput"
+              placeholder="Link saat Hasil Gemini diklik (https://...)"
+            />
+            <input
+              type="text"
+              id="ai1NoteInput"
+              placeholder="Catatan hasil Gemini (opsional)..."
+            />
+          </div>
+
+          <div class="input-group">
+            <span>Hasil AI 2 (ChatGPT · Dikompres)</span>
+            <input type="file" id="ai2FileInput" accept="image/*" />
+            <div class="upload-meta" id="ai2StatusText">Kosong</div>
+            <div class="upload-preview-wrap" id="ai2PreviewWrap" style="display: none;">
+              <img id="ai2PreviewImg" alt="Pratinjau Hasil ChatGPT" />
+              <button type="button" class="mini-btn" id="removeAi2Btn">Hapus</button>
+            </div>
+            <input
+              type="url"
+              id="ai2LinkInput"
+              placeholder="Link saat Hasil ChatGPT diklik (https://...)"
+            />
+            <input
+              type="text"
+              id="ai2NoteInput"
+              placeholder="Catatan hasil ChatGPT (opsional)..."
+            />
+          </div>
+        </div>
+
         <label class="input-group">
           <span>Keterangan Tambahan (Opsional · Bisa Diubah Tiap Prompt)</span>
           <input
             type="text"
             id="promptNoteInput"
-            placeholder="Contoh: Hasil generate Gemini / ChatGPT / Meta AI..."
+            placeholder="Contoh: Prompt & foto input sama persis, hasil beda di detail..."
           />
         </label>
 
-        <div class="input-group">
-          <span>Unggah Foto Hasil (Otomatis Dikompres)</span>
-          <input type="file" id="promptImageFileInput" accept="image/*" />
-          <div class="upload-meta" id="uploadStatusText">Belum ada foto diunggah</div>
-          <div class="upload-preview-wrap" id="uploadPreviewWrap" style="display: none;">
-            <img id="uploadPreviewImg" alt="Pratinjau hasil foto" />
-            <button type="button" class="mini-btn" id="removeUploadedImageBtn">Hapus Foto</button>
-          </div>
-        </div>
-
         <label class="input-group">
-          <span>Link Tujuan Saat Foto Diklik (Khusus Admin)</span>
+          <span>Link Default Saat Foto Diklik (Jika Link Per Foto Kosong)</span>
           <input
             type="url"
             id="promptResultUrlInput"
