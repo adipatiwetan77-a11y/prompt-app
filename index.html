@@ -173,7 +173,7 @@
             <input
               type="url"
               id="foto1LinkInput"
-              placeholder="Link saat Foto 1 diklik (https://...)"
+              placeholder="Link saat Foto 1 diklik (opsional)"
             />
           </div>
 
@@ -188,7 +188,7 @@
             <input
               type="url"
               id="foto2LinkInput"
-              placeholder="Link saat Foto 2 diklik (https://...)"
+              placeholder="Link saat Foto 2 diklik (opsional)"
             />
           </div>
         </div>
@@ -206,7 +206,7 @@
             <input
               type="url"
               id="ai1LinkInput"
-              placeholder="Link saat Hasil Gemini diklik (https://...)"
+              placeholder="Link saat Hasil Gemini diklik (opsional)"
             />
             <input
               type="text"
@@ -226,7 +226,7 @@
             <input
               type="url"
               id="ai2LinkInput"
-              placeholder="Link saat Hasil ChatGPT diklik (https://...)"
+              placeholder="Link saat Hasil ChatGPT diklik (opsional)"
             />
             <input
               type="text"
@@ -246,7 +246,7 @@
         </label>
 
         <label class="input-group">
-          <span>Link Default Saat Foto Diklik (Jika Link Per Foto Kosong)</span>
+          <span>Link Default Saat Foto Diklik (Opsional)</span>
           <input
             type="url"
             id="promptResultUrlInput"
@@ -259,6 +259,20 @@
           <button type="submit" class="btn-dark">Simpan Prompt</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Detail Keseluruhan Kartu -->
+  <div class="modal-backdrop" id="detailModalBackdrop">
+    <div class="modal-sheet">
+      <div class="sheet-header">
+        <h3 id="detailModalTitle">Detail Prompt</h3>
+        <button type="button" class="close-btn" id="closeDetailModalBtn">✕</button>
+      </div>
+      <div class="sheet-form" id="detailModalBody"></div>
+      <div class="sheet-footer">
+        <button type="button" class="btn-dark" id="closeDetailModalFooterBtn">Tutup</button>
+      </div>
     </div>
   </div>
 
