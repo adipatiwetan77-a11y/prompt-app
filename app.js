@@ -14,21 +14,27 @@ const DEFAULT_PROMPTS = [
     title: "Karakter Portrait Natural",
     category: "Karakter",
     type: "image",
-    content: "Realistic portrait photography of a young Indonesian woman, natural skin texture with visible fine pores, soft natural window lighting, sharp focus on eyes, authentic candid expression, 85mm lens."
+    content: "Realistic portrait photography of a young Indonesian woman, natural skin texture with visible fine pores, soft natural window lighting, sharp focus on eyes, authentic candid expression, 85mm lens.",
+    imageData: "",
+    resultUrl: ""
   },
   {
     id: "p-2",
     title: "Showcase Produk Fashion",
     category: "Fashion & Produk",
     type: "image",
-    content: "Editorial fashion lookbook photo showcasing apparel drape and fabric weave clearly, clean neutral studio backdrop, balanced softbox lighting, true-to-life colors, crisp commercial detail."
+    content: "Editorial fashion lookbook photo showcasing apparel drape and fabric weave clearly, clean neutral studio backdrop, balanced softbox lighting, true-to-life colors, crisp commercial detail.",
+    imageData: "",
+    resultUrl: ""
   },
   {
     id: "p-3",
     title: "Gerakan Kamera Video Produk",
     category: "Pose & Angle",
     type: "video",
-    content: "Smooth slow push-in camera movement toward subject, natural subtle motion, consistent facial identity and outfit details, clean studio lighting, fluid 9:16 vertical framing."
+    content: "Smooth slow push-in camera movement toward subject, natural subtle motion, consistent facial identity and outfit details, clean studio lighting, fluid 9:16 vertical framing.",
+    imageData: "",
+    resultUrl: ""
   }
 ];
 
@@ -39,6 +45,8 @@ let state = {
   selectedCategory: "Semua",
   searchQuery: ""
 };
+
+let draftImageData = "";
 
 // Elemen Utama
 const modeStatusText = document.getElementById("modeStatusText");
@@ -94,6 +102,19 @@ const promptTitleInput = document.getElementById("promptTitleInput");
 const promptCategoryInput = document.getElementById("promptCategoryInput");
 const promptTypeInput = document.getElementById("promptTypeInput");
 const promptContentInput = document.getElementById("promptContentInput");
+const promptImageFileInput = document.getElementById("promptImageFileInput");
+const uploadStatusText = document.getElementById("uploadStatusText");
+const uploadPreviewWrap = document.getElementById("uploadPreviewWrap");
+const uploadPreviewImg = document.getElementById("uploadPreviewImg");
+const removeUploadedImageBtn = document.getElementById("removeUploadedImageBtn");
+const promptResultUrlInput = document.getElementById("promptResultUrlInput");
+
+// Modal Lihat Hasil Utuh
+const mediaViewerBackdrop = document.getElementById("mediaViewerBackdrop");
+const mediaViewerTitle = document.getElementById("mediaViewerTitle");
+const closeMediaViewerBtn = document.getElementById("closeMediaViewerBtn");
+const mediaViewerImg = document.getElementById("mediaViewerImg");
+const mediaViewerFooter = document.getElementById("mediaViewerFooter");
 
 // Toast
 const toastEl = document.getElementById("toastEl");
@@ -148,7 +169,13 @@ function loadPrompts() {
 }
 
 function savePrompts() {
-  localStorage.setItem(STORAGE_KEYS.PROMPTS, JSON.stringify(state.prompts));
+  try {
+    localStorage.setItem(STORAGE_KEYS.PROMPTS, JSON.stringify(state.prompts));
+    return true;
+  } catch {
+    showToast("Penyimpanan penuh · hapus beberapa foto");
+    return false;
+  }
 }
 
 function escapeHtml(str = "") {
@@ -157,6 +184,66 @@ function escapeHtml(str = "") {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function isSafeUrl(url = "") {
+  try {
+    const parsed = new URL(String(url).trim());
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function estimateDataUrlKb(dataUrl = "") {
+  const base64 = dataUrl.split(",")[1] || "";
+  const bytes = Math.round((base64.length * 3) / 4);
+  return Math.max(1, Math.round(bytes / 1024));
+}
+
+function compressImageFile(file, maxWidth = 900, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const targetW = Math.max(1, Math.round(img.width * scale));
+        const targetH = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Canvas tidak tersedia"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve(compressedDataUrl);
+      };
+      img.onerror = () => reject(new Error("Gagal memuat gambar"));
+      img.src = String(reader.result || "");
+    };
+    reader.onerror = () => reject(new Error("Gagal membaca file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function syncUploadPreviewUI() {
+  if (!uploadStatusText || !uploadPreviewWrap || !uploadPreviewImg) return;
+  if (draftImageData) {
+    const kb = estimateDataUrlKb(draftImageData);
+    uploadStatusText.textContent = `Foto terkompres siap disimpan (~${kb} KB)`;
+    uploadPreviewImg.src = draftImageData;
+    uploadPreviewWrap.style.display = "flex";
+  } else {
+    uploadStatusText.textContent = "Belum ada foto diunggah";
+    uploadPreviewImg.removeAttribute("src");
+    uploadPreviewWrap.style.display = "none";
+  }
 }
 
 function composePromptText() {
@@ -257,6 +344,8 @@ function closePinModal() {
 
 function openPromptModal(existing = null) {
   if (!promptModalBackdrop) return;
+  if (promptImageFileInput) promptImageFileInput.value = "";
+
   if (existing) {
     promptModalTitle.textContent = "Edit Prompt";
     editPromptId.value = existing.id;
@@ -264,6 +353,8 @@ function openPromptModal(existing = null) {
     promptCategoryInput.value = existing.category || CATEGORIES[0];
     promptTypeInput.value = existing.type || "image";
     promptContentInput.value = existing.content || "";
+    draftImageData = existing.imageData || "";
+    promptResultUrlInput.value = existing.resultUrl || "";
   } else {
     promptModalTitle.textContent = "Tambah Prompt";
     editPromptId.value = "";
@@ -271,13 +362,50 @@ function openPromptModal(existing = null) {
     promptCategoryInput.value = CATEGORIES[0];
     promptTypeInput.value = state.selectedType === "video" ? "video" : "image";
     promptContentInput.value = (promptPreviewText?.innerText || "").trim();
+    draftImageData = "";
+    promptResultUrlInput.value = "";
   }
+
+  syncUploadPreviewUI();
   promptModalBackdrop.classList.add("open");
   setTimeout(() => promptTitleInput?.focus(), 50);
 }
 
 function closePromptModal() {
   promptModalBackdrop?.classList.remove("open");
+}
+
+function openMediaViewer(item) {
+  if (!mediaViewerBackdrop || !mediaViewerImg || !mediaViewerTitle || !mediaViewerFooter) return;
+  const safeUrl = isSafeUrl(item.resultUrl) ? item.resultUrl.trim() : "";
+  const displayImg = item.imageData || (item.type === "image" && safeUrl ? safeUrl : "");
+
+  mediaViewerTitle.textContent = item.title || "Hasil Utuh";
+
+  if (displayImg) {
+    mediaViewerImg.src = displayImg;
+    mediaViewerImg.style.display = "block";
+  } else {
+    mediaViewerImg.removeAttribute("src");
+    mediaViewerImg.style.display = "none";
+  }
+
+  mediaViewerFooter.innerHTML = safeUrl
+    ? `
+      <button type="button" class="btn-soft" id="closeMediaViewerSecondBtn">Tutup</button>
+      <a class="btn-dark link-btn" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Buka Link Hasil</a>
+    `
+    : `<button type="button" class="btn-dark" id="closeMediaViewerSecondBtn">Tutup</button>`;
+
+  document
+    .getElementById("closeMediaViewerSecondBtn")
+    ?.addEventListener("click", closeMediaViewer);
+
+  mediaViewerBackdrop.classList.add("open");
+}
+
+function closeMediaViewer() {
+  mediaViewerBackdrop?.classList.remove("open");
 }
 
 function getFilteredPrompts() {
@@ -328,6 +456,24 @@ function renderPromptList() {
   promptList.innerHTML = list
     .map((item) => {
       const typeLabel = item.type === "video" ? "Video" : "Image";
+      const safeUrl = isSafeUrl(item.resultUrl) ? item.resultUrl.trim() : "";
+      const thumbSrc = item.imageData || (item.type === "image" && safeUrl ? safeUrl : "");
+
+      const mediaBlock = thumbSrc
+        ? `
+          <div class="result-thumb-box" data-action="view-full" data-id="${escapeHtml(item.id)}">
+            <img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+          </div>
+        `
+        : "";
+
+      const fullViewButton =
+        thumbSrc || safeUrl
+          ? `<button type="button" data-action="view-full" data-id="${escapeHtml(item.id)}">${
+              safeUrl ? "Buka Link / Utuh" : "Lihat Utuh"
+            }</button>`
+          : "";
+
       const adminButtons = state.isAdmin
         ? `
           <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}">Edit</button>
@@ -337,14 +483,16 @@ function renderPromptList() {
 
       return `
         <article data-id="${escapeHtml(item.id)}">
-          <div style="font-size:11.5px;font-weight:700;color:#7cc4ff;">
+          <div class="card-meta">
             ${escapeHtml(item.category)} · ${escapeHtml(typeLabel)}
           </div>
           <h3>${escapeHtml(item.title)}</h3>
+          ${mediaBlock}
           <p>${escapeHtml(item.content)}</p>
-          <div>
+          <div class="card-actions">
             <button type="button" data-action="copy" data-id="${escapeHtml(item.id)}">Kopas</button>
             <button type="button" data-action="use" data-id="${escapeHtml(item.id)}">Pakai ke Racikan</button>
+            ${fullViewButton}
             ${adminButtons}
           </div>
         </article>
@@ -412,6 +560,32 @@ async function polishPromptWithGemini() {
   }
 }
 
+// Event Listeners Unggah & Kompres Foto
+promptImageFileInput?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (uploadStatusText) {
+    uploadStatusText.textContent = "Mengompres foto...";
+  }
+
+  try {
+    draftImageData = await compressImageFile(file, 900, 0.78);
+    syncUploadPreviewUI();
+    showToast("Foto dikompres");
+  } catch {
+    draftImageData = "";
+    syncUploadPreviewUI();
+    showToast("Gagal memproses foto");
+  }
+});
+
+removeUploadedImageBtn?.addEventListener("click", () => {
+  draftImageData = "";
+  if (promptImageFileInput) promptImageFileInput.value = "";
+  syncUploadPreviewUI();
+});
+
 // Event Listeners Composer & Pratinjau
 composerIdeaInput?.addEventListener("input", updatePreviewFromComposer);
 angleSelect?.addEventListener("change", updatePreviewFromComposer);
@@ -463,10 +637,10 @@ searchInput?.addEventListener("input", (e) => {
 
 // Event Delegation Kartu Prompt
 promptList?.addEventListener("click", async (e) => {
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  const action = btn.dataset.action;
-  const id = btn.dataset.id;
+  const trigger = e.target.closest("[data-action]");
+  if (!trigger) return;
+  const action = trigger.dataset.action;
+  const id = trigger.dataset.id;
   const item = state.prompts.find((p) => p.id === id);
   if (!item) return;
 
@@ -478,6 +652,8 @@ promptList?.addEventListener("click", async (e) => {
     saveComposerDraft();
     window.scrollTo({ top: 0, behavior: "smooth" });
     showToast("Dimasukkan ke racikan");
+  } else if (action === "view-full") {
+    openMediaViewer(item);
   } else if (action === "edit" && state.isAdmin) {
     openPromptModal(item);
   } else if (action === "delete" && state.isAdmin) {
@@ -487,6 +663,12 @@ promptList?.addEventListener("click", async (e) => {
     renderPromptList();
     showToast("Prompt dihapus");
   }
+});
+
+// Event Viewer Modal
+closeMediaViewerBtn?.addEventListener("click", closeMediaViewer);
+mediaViewerBackdrop?.addEventListener("click", (e) => {
+  if (e.target === mediaViewerBackdrop) closeMediaViewer();
 });
 
 // Event Admin & PIN
@@ -551,26 +733,40 @@ promptForm?.addEventListener("submit", (e) => {
   const category = promptCategoryInput?.value || CATEGORIES[0];
   const type = promptTypeInput?.value === "video" ? "video" : "image";
   const content = (promptContentInput?.value || "").trim();
+  const rawUrl = (promptResultUrlInput?.value || "").trim();
+  const resultUrl = rawUrl && isSafeUrl(rawUrl) ? rawUrl : "";
+
+  if (rawUrl && !resultUrl) {
+    showToast("Link harus diawali http:// atau https://");
+    return;
+  }
 
   if (!title || !content) return;
 
   if (id) {
     state.prompts = state.prompts.map((p) =>
-      p.id === id ? { ...p, title, category, type, content } : p
+      p.id === id
+        ? { ...p, title, category, type, content, imageData: draftImageData, resultUrl }
+        : p
     );
-    showToast("Prompt diperbarui");
+    if (savePrompts()) {
+      showToast("Prompt diperbarui");
+    }
   } else {
     state.prompts.unshift({
       id: "p-" + Date.now(),
       title,
       category,
       type,
-      content
+      content,
+      imageData: draftImageData,
+      resultUrl
     });
-    showToast("Prompt ditambahkan");
+    if (savePrompts()) {
+      showToast("Prompt ditambahkan");
+    }
   }
 
-  savePrompts();
   closePromptModal();
   renderSummary();
   renderPromptList();
@@ -609,7 +805,9 @@ importFileInput?.addEventListener("change", (e) => {
           title: String(item.title),
           category: CATEGORIES.includes(item.category) ? item.category : CATEGORIES[0],
           type: item.type === "video" ? "video" : "image",
-          content: String(item.content)
+          content: String(item.content),
+          imageData: typeof item.imageData === "string" ? item.imageData : "",
+          resultUrl: typeof item.resultUrl === "string" && isSafeUrl(item.resultUrl) ? item.resultUrl : ""
         }));
       savePrompts();
       renderSummary();
